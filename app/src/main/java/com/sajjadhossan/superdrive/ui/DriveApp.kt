@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.sajjadhossan.superdrive.R
 import com.sajjadhossan.superdrive.auth.TelegramAuth
 
-private enum class DriveRoute { Home, Backup, Gallery, Files }
+private enum class DriveRoute { Home, Backup, Gallery, Files, Vault }
 
 @Composable
 fun DriveApp(auth: TelegramAuth, accountName: String?, onLogout: () -> Unit) {
@@ -78,6 +78,10 @@ fun DriveApp(auth: TelegramAuth, accountName: String?, onLogout: () -> Unit) {
                 title = stringResource(R.string.home_files_title),
                 onBack = { routeIndex = 0 },
             ) { RestoreSection(auth = auth) }
+            DriveRoute.Vault -> FeatureScreen(
+                title = stringResource(R.string.home_vault_title),
+                onBack = { routeIndex = 0 },
+            ) { VaultSection() }
         }
     }
 }
@@ -148,6 +152,12 @@ private fun HomeContent(accountName: String?, onLogout: () -> Unit, onOpen: (Dri
             title = stringResource(R.string.home_files_title),
             description = stringResource(R.string.home_files_desc),
         ) { onOpen(DriveRoute.Files) }
+        Spacer(Modifier.height(12.dp))
+        FeatureTile(
+            glyph = "🔐",
+            title = stringResource(R.string.home_vault_title),
+            description = stringResource(R.string.home_vault_desc),
+        ) { onOpen(DriveRoute.Vault) }
     }
 }
 
