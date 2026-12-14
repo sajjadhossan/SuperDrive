@@ -117,4 +117,6 @@
     <string name="notes_save">Save</string>
     <string name="notes_delete">Delete</string>
     <string name="notes_cancel">Cancel</string>
+    <string name="upload_channel_name">Uploads</string>
+    <string name="upload_notification_title">Uploading to Telegram</string>
 </resources>

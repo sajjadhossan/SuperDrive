@@ -117,4 +117,6 @@
     <string name="notes_save">সেভ</string>
     <string name="notes_delete">মুছুন</string>
     <string name="notes_cancel">বাতিল</string>
+    <string name="upload_channel_name">আপলোড</string>
+    <string name="upload_notification_title">টেলিগ্রামে আপলোড হচ্ছে</string>
 </resources>
