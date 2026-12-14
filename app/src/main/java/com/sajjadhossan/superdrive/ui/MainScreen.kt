@@ -105,9 +105,7 @@ fun MainScreen(viewModel: AuthViewModel = viewModel()) {
                         is AuthUiState.Ready -> Column {
                             ReadyContent(accountName = accountName, onLogout = auth::logOut)
                             Spacer(Modifier.height(20.dp))
-                            BackupSection(auth = auth)
-                            Spacer(Modifier.height(20.dp))
-                            RestoreSection(auth = auth)
+                            DriveTabs(auth = auth)
                         }
                     }
                 }

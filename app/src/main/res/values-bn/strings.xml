@@ -56,4 +56,17 @@
     <string name="restore_downloading">ডাউনলোড হচ্ছে…</string>
     <string name="restore_indexed">ইনডেক্স করা ফাইল: %1$d</string>
     <string name="restore_close">বন্ধ</string>
+    <string name="tab_backup">ব্যাকআপ</string>
+    <string name="tab_gallery">গ্যালারি</string>
+    <string name="tab_files">ফাইল</string>
+    <string name="gallery_title">গ্যালারি</string>
+    <string name="gallery_hint">টেলিগ্রাম ব্যাকআপের মিডিয়া। খুলতে যেকোনো আইটেমে ট্যাপ করুন।</string>
+    <string name="gallery_loading">লোড হচ্ছে…</string>
+    <string name="gallery_empty">এখনো কোনো মিডিয়া ইনডেক্স হয়নি। আগে একটি ফোল্ডার ব্যাকআপ বা রিস্টোর করুন।</string>
+    <string name="gallery_all">সব</string>
+    <string name="gallery_photos">ছবি</string>
+    <string name="gallery_videos">ভিডিও</string>
+    <string name="gallery_audio">অডিও</string>
+    <string name="gallery_docs">ডকুমেন্ট</string>
+    <string name="gallery_no_app">এই ফাইলটি খুলতে পারে এমন অ্যাপ ফোনে নেই</string>
 </resources>

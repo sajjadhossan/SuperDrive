@@ -1,0 +1,268 @@
+package com.sajjadhossan.superdrive.ui
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.FileProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.sajjadhossan.superdrive.R
+import com.sajjadhossan.superdrive.auth.TelegramAuth
+import com.sajjadhossan.superdrive.backup.IndexedFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.Locale
+
+private enum class MediaKind(val labelRes: Int, val glyph: String) {
+    Photo(R.string.gallery_photos, "\uD83D\uDDBC"),
+    Video(R.string.gallery_videos, "\uD83C\uDFAC"),
+    Audio(R.string.gallery_audio, "\uD83C\uDFB5"),
+    Document(R.string.gallery_docs, "\uD83D\uDCC4"),
+}
+
+private val IMAGE_EXTENSIONS = Regex(".*\\.(jpg|jpeg|png|webp|gif|heic|heif|bmp)$")
+private val VIDEO_EXTENSIONS = Regex(".*\\.(mp4|mkv|webm|3gp|mov|avi)$")
+private val AUDIO_EXTENSIONS = Regex(".*\\.(mp3|m4a|aac|ogg|opus|wav|flac)$")
+
+private fun IndexedFile.kind(): MediaKind {
+    val name = relativePath.lowercase(Locale.US)
+    val type = mime.lowercase(Locale.US)
+    return when {
+        type.startsWith("image/") || name.matches(IMAGE_EXTENSIONS) -> MediaKind.Photo
+        type.startsWith("video/") || name.matches(VIDEO_EXTENSIONS) -> MediaKind.Video
+        type.startsWith("audio/") || name.matches(AUDIO_EXTENSIONS) -> MediaKind.Audio
+        else -> MediaKind.Document
+    }
+}
+
+private fun formatSize(bytes: Long): String = when {
+    bytes >= 1_000_000_000 -> String.format(Locale.US, "%.1f GB", bytes / 1_000_000_000.0)
+    bytes >= 1_000_000 -> String.format(Locale.US, "%.1f MB", bytes / 1_000_000.0)
+    bytes >= 1_000 -> String.format(Locale.US, "%.1f KB", bytes / 1_000.0)
+    else -> "$bytes B"
+}
+
+@Composable
+fun GallerySection(auth: TelegramAuth) {
+    val context = LocalContext.current
+    val viewModel: GalleryViewModel = viewModel(factory = GalleryViewModel.factory(context, auth))
+    val state by viewModel.uiState.collectAsState()
+    var filter by remember { mutableStateOf<MediaKind?>(null) }
+    var viewerImage by remember { mutableStateOf<ImageBitmap?>(null) }
+    var openError by remember { mutableStateOf<String?>(null) }
+
+    val filtered = remember(state.items, filter) {
+        state.items
+            .filter { filter == null || it.kind() == filter }
+            .sortedByDescending { it.modifiedAt }
+    }
+
+    LaunchedEffect(state.openedPath) {
+        val path = state.openedPath ?: return@LaunchedEffect
+        val entry = state.items.firstOrNull {
+            File(it.folder, it.relativePath).absolutePath == path
+        } ?: return@LaunchedEffect
+        when (entry.kind()) {
+            MediaKind.Photo -> viewerImage = withContext(Dispatchers.IO) {
+                BitmapFactory.decodeFile(path)?.asImageBitmap()
+            }
+            else -> {
+                try {
+                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", File(path))
+                    val intent = Intent(Intent.ACTION_VIEW)
+                        .setDataAndType(uri, entry.mime.ifBlank { "*/*" })
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    context.startActivity(Intent.createChooser(intent, null))
+                } catch (error: ActivityNotFoundException) {
+                    openError = context.getString(R.string.gallery_no_app)
+                }
+            }
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            stringResource(R.string.gallery_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+        )
+        Text(
+            stringResource(R.string.gallery_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilterChip(
+                selected = filter == null,
+                onClick = { filter = null },
+                label = { Text(stringResource(R.string.gallery_all)) },
+            )
+            listOf(MediaKind.Photo, MediaKind.Video, MediaKind.Audio, MediaKind.Document).forEach { kind ->
+                FilterChip(
+                    selected = filter == kind,
+                    onClick = { filter = kind },
+                    label = { Text(stringResource(kind.labelRes)) },
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        when {
+            state.loading -> Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.gallery_loading), style = MaterialTheme.typography.bodySmall)
+            }
+            filtered.isEmpty() -> Text(
+                stringResource(R.string.gallery_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            else -> LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 108.dp),
+                modifier = Modifier.fillMaxWidth().height(360.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(filtered, key = { "${it.folder}|${it.relativePath}|${it.modifiedAt}" }) { entry ->
+                    MediaCell(entry = entry, onClick = { viewModel.downloadAndOpen(entry) })
+                }
+            }
+        }
+        state.downloading?.let { entry ->
+            Spacer(Modifier.height(12.dp))
+            Text(
+                File(entry.relativePath).name,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            LinearProgressIndicator(
+                progress = { state.progress },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        (state.error ?: openError)?.let { message ->
+            Spacer(Modifier.height(8.dp))
+            Text(
+                message,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+
+    viewerImage?.let { bitmap ->
+        Dialog(
+            onDismissRequest = { viewerImage = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize().clickable { viewerImage = null },
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    bitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MediaCell(entry: IndexedFile, onClick: () -> Unit) {
+    val bitmap = remember(entry.thumbnail) {
+        entry.thumbnail?.let { bytes ->
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+        }
+    }
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(84.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surface),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (bitmap != null) {
+                Image(
+                    bitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Text(entry.kind().glyph, style = MaterialTheme.typography.headlineMedium)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            File(entry.relativePath).name,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            formatSize(entry.size),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}

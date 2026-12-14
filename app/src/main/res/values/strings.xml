@@ -56,4 +56,17 @@
     <string name="restore_downloading">Downloading…</string>
     <string name="restore_indexed">Indexed files: %1$d</string>
     <string name="restore_close">Close</string>
+    <string name="tab_backup">Backup</string>
+    <string name="tab_gallery">Gallery</string>
+    <string name="tab_files">Files</string>
+    <string name="gallery_title">Gallery</string>
+    <string name="gallery_hint">Media from your Telegram backups. Tap an item to open it.</string>
+    <string name="gallery_loading">Loading…</string>
+    <string name="gallery_empty">No media indexed yet. Back up or restore a folder first.</string>
+    <string name="gallery_all">All</string>
+    <string name="gallery_photos">Photos</string>
+    <string name="gallery_videos">Videos</string>
+    <string name="gallery_audio">Audio</string>
+    <string name="gallery_docs">Docs</string>
+    <string name="gallery_no_app">No app on this phone can open this file</string>
 </resources>

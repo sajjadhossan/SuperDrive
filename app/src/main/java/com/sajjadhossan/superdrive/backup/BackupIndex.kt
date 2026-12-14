@@ -2,6 +2,7 @@ package com.sajjadhossan.superdrive.backup
 
 import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
@@ -16,6 +17,8 @@ data class IndexedFile(
     val fileId: Int,
     val remoteUniqueId: String,
     val uploadedAt: Long,
+    val mime: String = "",
+    val thumbnail: ByteArray? = null,
 )
 
 class BackupIndex(context: Context) :
@@ -36,13 +39,20 @@ class BackupIndex(context: Context) :
                 file_id INTEGER NOT NULL,
                 remote_unique_id TEXT NOT NULL,
                 uploaded_at INTEGER NOT NULL,
+                mime TEXT NOT NULL DEFAULT '',
+                thumbnail BLOB,
                 UNIQUE(folder, relative_path, size, modified_at)
             )
             """.trimIndent(),
         )
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE $TABLE ADD COLUMN mime TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE $TABLE ADD COLUMN thumbnail BLOB")
+        }
+    }
 
     fun isUploaded(folder: String, relativePath: String, size: Long, modifiedAt: Long): Boolean =
         readableDatabase.rawQuery(
@@ -62,6 +72,8 @@ class BackupIndex(context: Context) :
             put(COL_FILE_ID, file.fileId)
             put(COL_REMOTE_UNIQUE_ID, file.remoteUniqueId)
             put(COL_UPLOADED_AT, file.uploadedAt)
+            put(COL_MIME, file.mime)
+            put(COL_THUMBNAIL, file.thumbnail)
         }
         writableDatabase.insertWithOnConflict(TABLE, null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
@@ -82,8 +94,9 @@ class BackupIndex(context: Context) :
             arrayOf(folder),
         ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
 
-    private fun readAll(cursor: android.database.Cursor): List<IndexedFile> = buildList {
+    private fun readAll(cursor: Cursor): List<IndexedFile> = buildList {
         while (cursor.moveToNext()) {
+            val thumbnailColumn = cursor.getColumnIndexOrThrow(COL_THUMBNAIL)
             add(
                 IndexedFile(
                     folder = cursor.getString(cursor.getColumnIndexOrThrow(COL_FOLDER)),
@@ -96,6 +109,8 @@ class BackupIndex(context: Context) :
                     fileId = cursor.getInt(cursor.getColumnIndexOrThrow(COL_FILE_ID)),
                     remoteUniqueId = cursor.getString(cursor.getColumnIndexOrThrow(COL_REMOTE_UNIQUE_ID)),
                     uploadedAt = cursor.getLong(cursor.getColumnIndexOrThrow(COL_UPLOADED_AT)),
+                    mime = cursor.getString(cursor.getColumnIndexOrThrow(COL_MIME)),
+                    thumbnail = if (cursor.isNull(thumbnailColumn)) null else cursor.getBlob(thumbnailColumn),
                 ),
             )
         }
@@ -103,7 +118,7 @@ class BackupIndex(context: Context) :
 
     private companion object {
         const val DATABASE_NAME = "backup_index.db"
-        const val DATABASE_VERSION = 1
+        const val DATABASE_VERSION = 2
         const val TABLE = "files"
         const val COL_FOLDER = "folder"
         const val COL_RELATIVE_PATH = "relative_path"
@@ -115,5 +130,7 @@ class BackupIndex(context: Context) :
         const val COL_FILE_ID = "file_id"
         const val COL_REMOTE_UNIQUE_ID = "remote_unique_id"
         const val COL_UPLOADED_AT = "uploaded_at"
+        const val COL_MIME = "mime"
+        const val COL_THUMBNAIL = "thumbnail"
     }
 }

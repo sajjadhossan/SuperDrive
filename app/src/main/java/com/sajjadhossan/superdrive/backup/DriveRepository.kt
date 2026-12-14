@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
+import android.util.Base64
 import com.sajjadhossan.superdrive.auth.TelegramAuth
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.dto.ChatTypeSupergroup
@@ -94,6 +95,8 @@ class DriveRepository(
                 fileId = uploaded.fileId,
                 remoteUniqueId = uploaded.remoteUniqueId,
                 uploadedAt = System.currentTimeMillis(),
+                mime = uploaded.mime,
+                thumbnail = uploaded.thumbnail,
             ),
         )
     }
@@ -162,12 +165,14 @@ class DriveRepository(
                     caption = FormattedText(caption, emptyArray()),
                 ),
             ).toResult().map { message ->
-                val document = (message.content as? MessageDocument)?.document?.document
+                val document = (message.content as? MessageDocument)?.document
                 UploadedFile(
                     messageId = message.id,
-                    fileId = document?.id ?: 0,
-                    remoteUniqueId = document?.remote?.uniqueId.orEmpty(),
+                    fileId = document?.document?.id ?: 0,
+                    remoteUniqueId = document?.document?.remote?.uniqueId.orEmpty(),
                     sha256 = hash,
+                    mime = document?.mimeType.orEmpty(),
+                    thumbnail = document?.minithumbnail?.data,
                 )
             }
         } finally {
@@ -179,7 +184,7 @@ class DriveRepository(
         val files = index.filesInFolder(folderPath)
         val generatedAt = System.currentTimeMillis()
         val json = JSONObject().apply {
-            put("version", 1)
+            put("version", 2)
             put("folder", folderPath)
             put("generatedAt", generatedAt)
             put("files", JSONArray().apply {
@@ -192,6 +197,10 @@ class DriveRepository(
                         put("messageId", entry.messageId)
                         put("fileId", entry.fileId)
                         put("uniqueId", entry.remoteUniqueId)
+                        put("mime", entry.mime)
+                        entry.thumbnail?.let { thumb ->
+                            put("thumb", Base64.encodeToString(thumb, Base64.NO_WRAP))
+                        }
                     })
                 }
             })
@@ -259,6 +268,9 @@ class DriveRepository(
                     fileId = entry.optInt("fileId"),
                     remoteUniqueId = entry.optString("uniqueId"),
                     uploadedAt = System.currentTimeMillis(),
+                    mime = entry.optString("mime"),
+                    thumbnail = entry.optString("thumb").takeIf { it.isNotEmpty() }
+                        ?.let { Base64.decode(it, Base64.NO_WRAP) },
                 ),
             )
         }
@@ -266,6 +278,8 @@ class DriveRepository(
     }
 
     fun indexedFiles(folderPath: String): List<IndexedFile> = index.filesInFolder(folderPath)
+
+    fun allIndexedFiles(): List<IndexedFile> = index.allFiles()
 
     suspend fun downloadFile(
         folderPath: String,
@@ -330,4 +344,6 @@ data class UploadedFile(
     val fileId: Int,
     val remoteUniqueId: String,
     val sha256: String,
+    val mime: String = "",
+    val thumbnail: ByteArray? = null,
 )
