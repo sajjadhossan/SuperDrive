@@ -21,7 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.sajjadhossan.superdrive.R
 import com.sajjadhossan.superdrive.auth.TelegramAuth
 
-private enum class DriveRoute { Home, Backup, Gallery, Files, Vault }
+private enum class DriveRoute { Home, Backup, Gallery, Files, Vault, Notes }
 
 @Composable
 fun DriveApp(auth: TelegramAuth, accountName: String?, onLogout: () -> Unit) {
@@ -78,6 +78,10 @@ fun DriveApp(auth: TelegramAuth, accountName: String?, onLogout: () -> Unit) {
                 title = stringResource(R.string.home_files_title),
                 onBack = { routeIndex = 0 },
             ) { RestoreSection(auth = auth) }
+            DriveRoute.Notes -> FeatureScreen(
+                title = stringResource(R.string.home_notes_title),
+                onBack = { routeIndex = 0 },
+            ) { NotesSection() }
             DriveRoute.Vault -> FeatureScreen(
                 title = stringResource(R.string.home_vault_title),
                 onBack = { routeIndex = 0 },
@@ -125,7 +129,7 @@ private fun HomeContent(accountName: String?, onLogout: () -> Unit, onOpen: (Dri
                 )
             }
             IconButton(onClick = onLogout) {
-                Icon(Icons.Default.ExitToApp, contentDescription = stringResource(R.string.logout))
+                Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = stringResource(R.string.logout))
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -158,6 +162,12 @@ private fun HomeContent(accountName: String?, onLogout: () -> Unit, onOpen: (Dri
             title = stringResource(R.string.home_vault_title),
             description = stringResource(R.string.home_vault_desc),
         ) { onOpen(DriveRoute.Vault) }
+        Spacer(Modifier.height(12.dp))
+        FeatureTile(
+            glyph = "🗒️",
+            title = stringResource(R.string.home_notes_title),
+            description = stringResource(R.string.home_notes_desc),
+        ) { onOpen(DriveRoute.Notes) }
     }
 }
 

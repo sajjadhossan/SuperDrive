@@ -106,4 +106,15 @@
     <string name="vault_uppercase">Uppercase</string>
     <string name="vault_digits">Digits</string>
     <string name="vault_symbols">Symbols</string>
+    <string name="home_notes_title">Notes</string>
+    <string name="home_notes_desc">Private notes kept on this phone</string>
+    <string name="notes_title">My notes</string>
+    <string name="notes_add">Add note</string>
+    <string name="notes_edit">Edit note</string>
+    <string name="notes_empty">No notes yet</string>
+    <string name="notes_title_hint">Title</string>
+    <string name="notes_body_hint">Write something…</string>
+    <string name="notes_save">Save</string>
+    <string name="notes_delete">Delete</string>
+    <string name="notes_cancel">Cancel</string>
 </resources>

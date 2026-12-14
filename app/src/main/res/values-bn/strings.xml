@@ -106,4 +106,15 @@
     <string name="vault_uppercase">বড় হাতের অক্ষর</string>
     <string name="vault_digits">সংখ্যা</string>
     <string name="vault_symbols">সিম্বল</string>
+    <string name="home_notes_title">নোটস</string>
+    <string name="home_notes_desc">এই ফোনে রাখা ব্যক্তিগত নোট</string>
+    <string name="notes_title">আমার নোট</string>
+    <string name="notes_add">নোট যোগ করুন</string>
+    <string name="notes_edit">নোট সম্পাদনা</string>
+    <string name="notes_empty">এখনো কোনো নোট নেই</string>
+    <string name="notes_title_hint">শিরোনাম</string>
+    <string name="notes_body_hint">কিছু লিখুন…</string>
+    <string name="notes_save">সেভ</string>
+    <string name="notes_delete">মুছুন</string>
+    <string name="notes_cancel">বাতিল</string>
 </resources>
