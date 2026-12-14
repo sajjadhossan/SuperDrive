@@ -211,6 +211,102 @@ class DriveRepository(
         ).toResult().map { }
     }
 
+    suspend fun findChannel(folderPath: String): Long? =
+        prefs.getString(channelKey(folderPath), null)?.toLongOrNull()
+            ?: findExistingChannel(channelTitle(folderPath))?.also { chatId ->
+                prefs.edit().putString(channelKey(folderPath), chatId.toString()).apply()
+            }
+
+    suspend fun restoreIndex(folderPath: String): Result<Int> {
+        val chatId = findChannel(folderPath)
+            ?: return Result.failure(IllegalStateException("No Telegram channel found for this folder"))
+        val history = client.getChatHistory(
+            chatId = chatId,
+            fromMessageId = 0,
+            offset = 0,
+            limit = 50,
+            onlyLocal = false,
+        ).toResult().getOrElse { return Result.failure(it) }
+        val manifestMessage = history.messages.firstOrNull { message ->
+            val document = message?.content as? MessageDocument
+            document != null && document.caption.text.startsWith("SD1MANIFEST|")
+        } ?: return Result.failure(IllegalStateException("No manifest found in channel"))
+        val document = (manifestMessage.content as MessageDocument).document
+        val file = client.downloadFile(
+            fileId = document.document.id,
+            priority = 32,
+            offset = 0,
+            limit = 0,
+            synchronous = true,
+        ).toResult().getOrElse { return Result.failure(it) }
+        val path = file.local.path
+        if (path.isEmpty() || !File(path).exists()) {
+            return Result.failure(IllegalStateException("Manifest download failed"))
+        }
+        val json = JSONObject(File(path).readText())
+        val files = json.optJSONArray("files") ?: JSONArray()
+        for (position in 0 until files.length()) {
+            val entry = files.getJSONObject(position)
+            index.upsert(
+                IndexedFile(
+                    folder = folderPath,
+                    relativePath = entry.getString("path"),
+                    size = entry.getLong("size"),
+                    modifiedAt = entry.getLong("mtime"),
+                    sha256 = entry.optString("sha256"),
+                    chatId = chatId,
+                    messageId = entry.optLong("messageId"),
+                    fileId = entry.optInt("fileId"),
+                    remoteUniqueId = entry.optString("uniqueId"),
+                    uploadedAt = System.currentTimeMillis(),
+                ),
+            )
+        }
+        return Result.success(files.length())
+    }
+
+    fun indexedFiles(folderPath: String): List<IndexedFile> = index.filesInFolder(folderPath)
+
+    suspend fun downloadFile(
+        folderPath: String,
+        entry: IndexedFile,
+        onProgress: (downloaded: Long, total: Long) -> Unit,
+    ): Result<String> = coroutineScope {
+        val target = File(folderPath, entry.relativePath)
+        if (target.exists() && target.length() == entry.size) {
+            return@coroutineScope Result.success(target.absolutePath)
+        }
+        if (entry.fileId == 0) {
+            return@coroutineScope Result.failure(IllegalStateException("File has no Telegram file id"))
+        }
+        val progressJob = launch {
+            client.allUpdates.collect { update ->
+                if (update is UpdateFile && update.file.id == entry.fileId) {
+                    val file = update.file
+                    if (file.local.isDownloadingActive) onProgress(file.local.downloadedSize, file.size)
+                }
+            }
+        }
+        try {
+            val file = client.downloadFile(
+                fileId = entry.fileId,
+                priority = 32,
+                offset = 0,
+                limit = 0,
+                synchronous = true,
+            ).toResult().getOrElse { return@coroutineScope Result.failure(it) }
+            val source = File(file.local.path)
+            if (!source.exists()) {
+                return@coroutineScope Result.failure(IllegalStateException("Download failed"))
+            }
+            target.parentFile?.mkdirs()
+            source.copyTo(target, overwrite = true)
+            Result.success(target.absolutePath)
+        } finally {
+            progressJob.cancel()
+        }
+    }
+
     private fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->

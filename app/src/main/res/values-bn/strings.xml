@@ -47,4 +47,13 @@
     <string name="backup_failed_count">ব্যর্থ: %1$d</string>
     <string name="backup_no_folders">এখনো কোনো ফোল্ডার নেই</string>
     <string name="backup_stop">থামান</string>
+    <string name="restore_title">টেলিগ্রাম থেকে রিস্টোর</string>
+    <string name="restore_hint">চ্যানেলের ইনডেক্স পড়ে দরকারমতো ফাইল ডাউনলোড করুন।</string>
+    <string name="restore_open">খুলুন</string>
+    <string name="restore_loading">ইনডেক্স পড়া হচ্ছে…</string>
+    <string name="restore_no_files">এখনো কিছু ইনডেক্স হয়নি</string>
+    <string name="restore_download">ডাউনলোড</string>
+    <string name="restore_downloading">ডাউনলোড হচ্ছে…</string>
+    <string name="restore_indexed">ইনডেক্স করা ফাইল: %1$d</string>
+    <string name="restore_close">বন্ধ</string>
 </resources>

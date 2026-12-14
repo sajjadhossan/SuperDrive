@@ -106,6 +106,8 @@ fun MainScreen(viewModel: AuthViewModel = viewModel()) {
                             ReadyContent(accountName = accountName, onLogout = auth::logOut)
                             Spacer(Modifier.height(20.dp))
                             BackupSection(auth = auth)
+                            Spacer(Modifier.height(20.dp))
+                            RestoreSection(auth = auth)
                         }
                     }
                 }

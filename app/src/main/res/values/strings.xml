@@ -47,4 +47,13 @@
     <string name="backup_failed_count">Failed: %1$d</string>
     <string name="backup_no_folders">No folders yet</string>
     <string name="backup_stop">Stop</string>
+    <string name="restore_title">Restore from Telegram</string>
+    <string name="restore_hint">Read the channel index, then download files on demand.</string>
+    <string name="restore_open">Open</string>
+    <string name="restore_loading">Reading index…</string>
+    <string name="restore_no_files">Nothing indexed yet</string>
+    <string name="restore_download">Download</string>
+    <string name="restore_downloading">Downloading…</string>
+    <string name="restore_indexed">Indexed files: %1$d</string>
+    <string name="restore_close">Close</string>
 </resources>
