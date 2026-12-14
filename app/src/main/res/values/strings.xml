@@ -1,4 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SuperDrive</string>
+    <string name="auth_starting">Starting…</string>
+    <string name="credentials_title">Telegram API details</string>
+    <string name="credentials_hint">Get api_id and api_hash from my.telegram.org</string>
+    <string name="credentials_api_id">API ID</string>
+    <string name="credentials_api_hash">API Hash</string>
+    <string name="credentials_save">Save</string>
+    <string name="phone_title">Phone number</string>
+    <string name="phone_hint">+8801XXXXXXXXX</string>
+    <string name="phone_submit">Send code</string>
+    <string name="code_title">Telegram code</string>
+    <string name="code_hint">Code</string>
+    <string name="code_submit">Confirm</string>
+    <string name="password_title">Two-step verification password</string>
+    <string name="password_hint">Password</string>
+    <string name="password_submit">Confirm</string>
+    <string name="ready_title">Connected</string>
+    <string name="ready_logout">Log out</string>
 </resources>

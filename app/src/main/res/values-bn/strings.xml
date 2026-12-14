@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SuperDrive</string>
+    <string name="auth_starting">চালু হচ্ছে…</string>
+    <string name="credentials_title">টেলিগ্রাম API তথ্য</string>
+    <string name="credentials_hint">my.telegram.org থেকে api_id ও api_hash নিন</string>
+    <string name="credentials_api_id">API ID</string>
+    <string name="credentials_api_hash">API Hash</string>
+    <string name="credentials_save">সংরক্ষণ করুন</string>
+    <string name="phone_title">ফোন নম্বর</string>
+    <string name="phone_hint">+8801XXXXXXXXX</string>
+    <string name="phone_submit">কোড পাঠান</string>
+    <string name="code_title">টেলিগ্রাম কোড</string>
+    <string name="code_hint">কোড</string>
+    <string name="code_submit">নিশ্চিত করুন</string>
+    <string name="password_title">টু-স্টেপ ভেরিফিকেশন পাসওয়ার্ড</string>
+    <string name="password_hint">পাসওয়ার্ড</string>
+    <string name="password_submit">নিশ্চিত করুন</string>
+    <string name="ready_title">সংযুক্ত হয়েছে</string>
+    <string name="ready_logout">লগ আউট</string>
+</resources>
