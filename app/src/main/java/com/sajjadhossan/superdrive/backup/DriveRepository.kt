@@ -334,8 +334,68 @@ class DriveRepository(
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
+    suspend fun ensureChannelForTitle(title: String): Long? {
+        val key = "channel-title:$title"
+        prefs.getString(key, null)?.toLongOrNull()?.let { return it }
+        val chatId = findExistingChannel(title) ?: client.createNewSupergroupChat(
+            title = title,
+            isForum = false,
+            isChannel = true,
+            description = "SuperDrive backup",
+            location = null,
+            messageAutoDeleteTime = 0,
+            forImport = false,
+        ).toResult().getOrNull()?.id ?: return null
+        prefs.edit().putString(key, chatId.toString()).apply()
+        return chatId
+    }
+
+    suspend fun backupSecurityData(): Result<Int> {
+        val chatId = ensureChannelForTitle(SECURITY_CHANNEL_TITLE)
+            ?: return Result.failure(IllegalStateException("Telegram channel unavailable"))
+        var uploaded = 0
+        for (name in SECURITY_FILES) {
+            val file = File(context.filesDir, name)
+            if (!file.exists()) continue
+            uploadFile(chatId, file, name) { _, _ -> }.onSuccess { uploaded++ }
+        }
+        return Result.success(uploaded)
+    }
+
+    suspend fun restoreSecurityData(): Result<Int> {
+        val chatId = ensureChannelForTitle(SECURITY_CHANNEL_TITLE)
+            ?: return Result.failure(IllegalStateException("Telegram channel unavailable"))
+        val history = client.getChatHistory(
+            chatId = chatId,
+            fromMessageId = 0,
+            offset = 0,
+            limit = 100,
+            onlyLocal = false,
+        ).toResult().getOrElse { return Result.failure(it) }
+        val restored = mutableSetOf<String>()
+        for (message in history.messages) {
+            val document = (message?.content as? MessageDocument) ?: continue
+            val path = (document.caption?.text ?: "").split("|").getOrNull(1) ?: continue
+            if (path !in SECURITY_FILES || path in restored) continue
+            val file = client.downloadFile(
+                fileId = document.document.document.id,
+                priority = 32,
+                offset = 0,
+                limit = 0,
+                synchronous = true,
+            ).toResult().getOrElse { continue }
+            val source = File(file.local.path)
+            if (!source.exists()) continue
+            source.copyTo(File(context.filesDir, path), overwrite = true)
+            restored += path
+        }
+        return Result.success(restored.size)
+    }
+
     private companion object {
         const val KEY_FOLDERS = "folders"
+        const val SECURITY_CHANNEL_TITLE = "SuperDrive · Vault & Notes"
+        val SECURITY_FILES = listOf("vault.dat", "notes.dat")
     }
 }
 

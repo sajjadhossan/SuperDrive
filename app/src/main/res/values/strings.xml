@@ -119,4 +119,12 @@
     <string name="notes_cancel">Cancel</string>
     <string name="upload_channel_name">Uploads</string>
     <string name="upload_notification_title">Uploading to Telegram</string>
+    <string name="home_security_title">Vault &amp; Notes backup</string>
+    <string name="home_security_desc">Encrypted copy of your vault and notes on Telegram.</string>
+    <string name="security_backup_title">Vault &amp; Notes backup</string>
+    <string name="security_backup_hint">Uploads an encrypted copy of your vault and notes to a private Telegram channel, or restores it on a new phone.</string>
+    <string name="security_backup_button">Backup</string>
+    <string name="security_restore_button">Restore</string>
+    <string name="security_backup_done">Backed up: %1$d files</string>
+    <string name="security_restore_done">Restored: %1$d files</string>
 </resources>

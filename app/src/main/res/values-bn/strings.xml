@@ -119,4 +119,12 @@
     <string name="notes_cancel">বাতিল</string>
     <string name="upload_channel_name">আপলোড</string>
     <string name="upload_notification_title">টেলিগ্রামে আপলোড হচ্ছে</string>
+    <string name="home_security_title">ভল্ট ও নোটস ব্যাকআপ</string>
+    <string name="home_security_desc">ভল্ট আর নোটসের এনক্রিপ্টেড কপি টেলিগ্রামে।</string>
+    <string name="security_backup_title">ভল্ট ও নোটস ব্যাকআপ</string>
+    <string name="security_backup_hint">ভল্ট আর নোটসের এনক্রিপ্টেড কপি প্রাইভেট টেলিগ্রাম চ্যানেলে আপলোড করে, নতুন ফোনে আবার ফিরিয়ে আনে।</string>
+    <string name="security_backup_button">ব্যাকআপ</string>
+    <string name="security_restore_button">রিস্টোর</string>
+    <string name="security_backup_done">ব্যাকআপ হয়েছে: %1$d ফাইল</string>
+    <string name="security_restore_done">রিস্টোর হয়েছে: %1$d ফাইল</string>
 </resources>
