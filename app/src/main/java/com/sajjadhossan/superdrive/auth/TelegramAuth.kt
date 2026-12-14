@@ -25,7 +25,7 @@ class TelegramAuth(context: Context) {
 
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val client = TdlClient.create()
+    val client = TdlClient.create()
     private val credentialsStore = ApiCredentialsStore(appContext)
 
     private val _state = MutableStateFlow<AuthUiState>(AuthUiState.Starting)

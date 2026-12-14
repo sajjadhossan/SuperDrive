@@ -27,4 +27,24 @@
     <string name="country_picker_title">দেশ নির্বাচন করুন</string>
     <string name="country_search_hint">দেশ খুঁজুন</string>
     <string name="country_none_found">কোনো দেশ পাওয়া যায়নি</string>
+    <string name="backup_title">ব্যাকআপ</string>
+    <string name="storage_permission_title">স্টোরেজ অনুমতি দরকার</string>
+    <string name="storage_permission_body">ফোনের ফাইল ও ফোল্ডার পড়তে SuperDrive-কে সব-ফাইল অ্যাক্সেসের অনুমতি দিন।</string>
+    <string name="storage_permission_grant">অনুমতি দিন</string>
+    <string name="backup_add_folder">ফোল্ডার যোগ করুন</string>
+    <string name="backup_add_folder_title">নতুন ফোল্ডার</string>
+    <string name="backup_add_folder_hint">/storage/emulated/0/MyFolder</string>
+    <string name="backup_add_folder_invalid">এই ফোল্ডারটি নেই</string>
+    <string name="backup_add_confirm">যোগ করুন</string>
+    <string name="backup_cancel">বাতিল</string>
+    <string name="backup_delete_folder">ফোল্ডার সরান</string>
+    <string name="backup_start">এখন ব্যাকআপ করুন</string>
+    <string name="backup_scanning">ফাইল খোঁজা হচ্ছে…</string>
+    <string name="backup_finished">ব্যাকআপ সম্পন্ন</string>
+    <string name="backup_failed">ব্যাকআপ ব্যর্থ</string>
+    <string name="backup_uploaded_count">আপলোড হয়েছে: %1$d</string>
+    <string name="backup_skipped_count">আগেই করা হয়েছে: %1$d</string>
+    <string name="backup_failed_count">ব্যর্থ: %1$d</string>
+    <string name="backup_no_folders">এখনো কোনো ফোল্ডার নেই</string>
+    <string name="backup_stop">থামান</string>
 </resources>

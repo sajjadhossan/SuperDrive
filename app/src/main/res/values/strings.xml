@@ -27,4 +27,24 @@
     <string name="country_picker_title">Select country</string>
     <string name="country_search_hint">Search country</string>
     <string name="country_none_found">No country found</string>
+    <string name="backup_title">Backup</string>
+    <string name="storage_permission_title">Storage access needed</string>
+    <string name="storage_permission_body">Allow all-files access so SuperDrive can read your files and folders.</string>
+    <string name="storage_permission_grant">Grant access</string>
+    <string name="backup_add_folder">Add folder</string>
+    <string name="backup_add_folder_title">New folder</string>
+    <string name="backup_add_folder_hint">/storage/emulated/0/MyFolder</string>
+    <string name="backup_add_folder_invalid">That folder does not exist</string>
+    <string name="backup_add_confirm">Add</string>
+    <string name="backup_cancel">Cancel</string>
+    <string name="backup_delete_folder">Remove folder</string>
+    <string name="backup_start">Back up now</string>
+    <string name="backup_scanning">Scanning files…</string>
+    <string name="backup_finished">Backup finished</string>
+    <string name="backup_failed">Backup failed</string>
+    <string name="backup_uploaded_count">Uploaded: %1$d</string>
+    <string name="backup_skipped_count">Already done: %1$d</string>
+    <string name="backup_failed_count">Failed: %1$d</string>
+    <string name="backup_no_folders">No folders yet</string>
+    <string name="backup_stop">Stop</string>
 </resources>

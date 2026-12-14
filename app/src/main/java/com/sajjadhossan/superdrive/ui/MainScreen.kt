@@ -102,7 +102,11 @@ fun MainScreen(viewModel: AuthViewModel = viewModel()) {
                         is AuthUiState.WaitPhone -> PhoneForm(onSubmit = auth::submitPhoneNumber)
                         is AuthUiState.WaitCode -> CodeForm(onSubmit = auth::submitCode)
                         is AuthUiState.WaitPassword -> PasswordForm(onSubmit = auth::submitPassword)
-                        is AuthUiState.Ready -> ReadyContent(accountName = accountName, onLogout = auth::logOut)
+                        is AuthUiState.Ready -> Column {
+                            ReadyContent(accountName = accountName, onLogout = auth::logOut)
+                            Spacer(Modifier.height(20.dp))
+                            BackupSection(auth = auth)
+                        }
                     }
                 }
             }
