@@ -33,6 +33,8 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.SUPERDRIVE_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.SUPERDRIVE_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.SUPERDRIVE_KEY_PASSWORD }}
+          TG_ID: ${{ secrets.TG_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
         run: ./gradlew assembleRelease
 
       - name: Read version

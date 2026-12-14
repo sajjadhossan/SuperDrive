@@ -1,6 +1,7 @@
 package com.sajjadhossan.superdrive.auth
 
 import android.content.Context
+import com.sajjadhossan.superdrive.BuildConfig
 
 data class ApiCredentials(val apiId: Int, val apiHash: String)
 
@@ -10,6 +11,11 @@ class ApiCredentialsStore(context: Context) {
         context.applicationContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
     fun load(): ApiCredentials? {
+        val embeddedApiId = BuildConfig.TG_API_ID
+        val embeddedApiHash = BuildConfig.TG_API_HASH
+        if (embeddedApiId > 0 && isValidApiHash(embeddedApiHash)) {
+            return ApiCredentials(apiId = embeddedApiId, apiHash = embeddedApiHash)
+        }
         val apiId = preferences.getInt(KEY_API_ID, 0)
         val apiHash = preferences.getString(KEY_API_HASH, null) ?: return null
         if (apiId <= 0 || !isValidApiHash(apiHash)) {

@@ -4,6 +4,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Telegram API credentials are injected at build time - never committed.
+// CI passes them from GitHub secrets; local builds can set them in gradle.properties or env.
+val telegramApiId: Int =
+    (findProperty("TG_ID") ?: System.getenv("TG_ID") ?: "0").toString().toIntOrNull() ?: 0
+val telegramApiHash: String =
+    (findProperty("TG_API_HASH") ?: System.getenv("TG_API_HASH") ?: "").toString().trim()
+
 android {
     namespace = "com.sajjadhossan.superdrive"
     compileSdk = 35
@@ -12,8 +19,11 @@ android {
         applicationId = "com.sajjadhossan.superdrive"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
+
+        buildConfigField("int", "TG_API_ID", telegramApiId.toString())
+        buildConfigField("String", "TG_API_HASH", "\"$telegramApiHash\"")
     }
 
     signingConfigs {
