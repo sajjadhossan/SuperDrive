@@ -1,21 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SuperDrive</string>
-    <string name="auth_starting">Starting…</string>
-    <string name="credentials_title">Telegram API details</string>
-    <string name="credentials_hint">Get api_id and api_hash from my.telegram.org</string>
-    <string name="credentials_api_id">API ID</string>
-    <string name="credentials_api_hash">API Hash</string>
-    <string name="credentials_save">Save</string>
-    <string name="phone_title">Phone number</string>
-    <string name="phone_hint">+8801XXXXXXXXX</string>
+    <string name="auth_tagline">Your files, safely on Telegram</string>
+    <string name="auth_starting">Connecting to Telegram…</string>
+    <string name="credentials_title">Telegram API credentials</string>
+    <string name="credentials_hint">From my.telegram.org. Normally embedded in the app build.</string>
+    <string name="api_id">API ID</string>
+    <string name="api_hash">API hash</string>
+    <string name="save">Save</string>
+    <string name="phone_title">Sign in to Telegram</string>
+    <string name="phone_subtitle">Enter your phone number to receive a login code in Telegram.</string>
+    <string name="phone_number_label">Phone number</string>
     <string name="phone_submit">Send code</string>
-    <string name="code_title">Telegram code</string>
-    <string name="code_hint">Code</string>
-    <string name="code_submit">Confirm</string>
-    <string name="password_title">Two-step verification password</string>
+    <string name="code_title">Enter the code</string>
+    <string name="code_subtitle">Telegram sent a login code to your other sessions.</string>
+    <string name="code_hint">Login code</string>
+    <string name="code_submit">Verify</string>
+    <string name="password_title">Two-step verification</string>
+    <string name="password_subtitle">Your account is protected by an extra password.</string>
     <string name="password_hint">Password</string>
-    <string name="password_submit">Confirm</string>
-    <string name="ready_title">Connected</string>
-    <string name="ready_logout">Log out</string>
+    <string name="password_submit">Unlock</string>
+    <string name="show">Show</string>
+    <string name="hide">Hide</string>
+    <string name="ready_title">You are signed in</string>
+    <string name="logout">Sign out</string>
+    <string name="country_picker_title">Select country</string>
+    <string name="country_search_hint">Search country</string>
+    <string name="country_none_found">No country found</string>
 </resources>

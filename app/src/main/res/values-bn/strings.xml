@@ -1,21 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SuperDrive</string>
-    <string name="auth_starting">চালু হচ্ছে…</string>
+    <string name="auth_tagline">আপনার ফাইল, নিরাপদে টেলিগ্রামে</string>
+    <string name="auth_starting">টেলিগ্রামে সংযোগ হচ্ছে…</string>
     <string name="credentials_title">টেলিগ্রাম API তথ্য</string>
-    <string name="credentials_hint">my.telegram.org থেকে api_id ও api_hash নিন</string>
-    <string name="credentials_api_id">API ID</string>
-    <string name="credentials_api_hash">API Hash</string>
-    <string name="credentials_save">সংরক্ষণ করুন</string>
-    <string name="phone_title">ফোন নম্বর</string>
-    <string name="phone_hint">+8801XXXXXXXXX</string>
+    <string name="credentials_hint">my.telegram.org থেকে নিন। সাধারণত অ্যাপের ভিতরেই থাকে।</string>
+    <string name="api_id">API আইডি</string>
+    <string name="api_hash">API হ্যাশ</string>
+    <string name="save">সংরক্ষণ</string>
+    <string name="phone_title">টেলিগ্রামে লগইন</string>
+    <string name="phone_subtitle">ফোন নম্বর দিন — লগইন কোড টেলিগ্রামেই আসবে।</string>
+    <string name="phone_number_label">ফোন নম্বর</string>
     <string name="phone_submit">কোড পাঠান</string>
-    <string name="code_title">টেলিগ্রাম কোড</string>
-    <string name="code_hint">কোড</string>
-    <string name="code_submit">নিশ্চিত করুন</string>
-    <string name="password_title">টু-স্টেপ ভেরিফিকেশন পাসওয়ার্ড</string>
+    <string name="code_title">কোড দিন</string>
+    <string name="code_subtitle">টেলিগ্রাম আপনার অন্য সেশনগুলোতে লগইন কোড পাঠিয়েছে।</string>
+    <string name="code_hint">লগইন কোড</string>
+    <string name="code_submit">যাচাই করুন</string>
+    <string name="password_title">দুই ধাপের যাচাই</string>
+    <string name="password_subtitle">আপনার অ্যাকাউন্টে অতিরিক্ত পাসওয়ার্ড সুরক্ষা আছে।</string>
     <string name="password_hint">পাসওয়ার্ড</string>
-    <string name="password_submit">নিশ্চিত করুন</string>
-    <string name="ready_title">সংযুক্ত হয়েছে</string>
-    <string name="ready_logout">লগ আউট</string>
+    <string name="password_submit">আনলক করুন</string>
+    <string name="show">দেখান</string>
+    <string name="hide">লুকান</string>
+    <string name="ready_title">আপনি লগইন করেছেন</string>
+    <string name="logout">লগআউট</string>
+    <string name="country_picker_title">দেশ নির্বাচন করুন</string>
+    <string name="country_search_hint">দেশ খুঁজুন</string>
+    <string name="country_none_found">কোনো দেশ পাওয়া যায়নি</string>
 </resources>
