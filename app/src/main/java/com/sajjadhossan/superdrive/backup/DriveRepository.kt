@@ -12,10 +12,13 @@ import dev.g000sha256.tdl.dto.FormattedText
 import dev.g000sha256.tdl.dto.InputDocument
 import dev.g000sha256.tdl.dto.InputFileLocal
 import dev.g000sha256.tdl.dto.InputMessageDocument
+import dev.g000sha256.tdl.dto.MessageDocument
 import dev.g000sha256.tdl.dto.UpdateFile
 import dev.g000sha256.tdl.toResult
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
 
@@ -24,6 +27,7 @@ class DriveRepository(
     private val auth: TelegramAuth,
 ) {
     private val prefs = context.getSharedPreferences("drive", Context.MODE_PRIVATE)
+    private val index = BackupIndex(context)
     private val client: TdlClient get() = auth.client
 
     fun hasStorageAccess(): Boolean =
@@ -68,19 +72,30 @@ class DriveRepository(
     }
 
     fun isUploaded(folderPath: String, file: File): Boolean {
-        val key = uploadKey(folderPath, file) ?: return false
-        return prefs.getStringSet(uploadedKey(folderPath), emptySet()).orEmpty().contains(key)
-    }
-
-    fun markUploaded(folderPath: String, file: File) {
-        val key = uploadKey(folderPath, file) ?: return
-        val current = prefs.getStringSet(uploadedKey(folderPath), emptySet()).orEmpty().toSet()
-        prefs.edit().putStringSet(uploadedKey(folderPath), current + key).apply()
-    }
-
-    private fun uploadKey(folderPath: String, file: File): String? {
         val relative = file.relativeTo(File(folderPath)).path
-        return "$relative|${file.length()}|${file.lastModified()}"
+        if (index.isUploaded(folderPath, relative, file.length(), file.lastModified())) return true
+        // Legacy 0.5.x dedup entries: kept read-only so old uploads are not repeated.
+        val legacyKey = "$relative|${file.length()}|${file.lastModified()}"
+        return prefs.getStringSet(uploadedKey(folderPath), emptySet()).orEmpty().contains(legacyKey)
+    }
+
+    fun indexCount(folderPath: String): Int = index.countInFolder(folderPath)
+
+    fun recordUpload(folderPath: String, file: File, chatId: Long, uploaded: UploadedFile) {
+        index.upsert(
+            IndexedFile(
+                folder = folderPath,
+                relativePath = file.relativeTo(File(folderPath)).path,
+                size = file.length(),
+                modifiedAt = file.lastModified(),
+                sha256 = uploaded.sha256,
+                chatId = chatId,
+                messageId = uploaded.messageId,
+                fileId = uploaded.fileId,
+                remoteUniqueId = uploaded.remoteUniqueId,
+                uploadedAt = System.currentTimeMillis(),
+            ),
+        )
     }
 
     private fun uploadedKey(folderPath: String): String = "uploaded:$folderPath"
@@ -124,7 +139,7 @@ class DriveRepository(
         file: File,
         relativePath: String,
         onProgress: (uploaded: Long, total: Long) -> Unit,
-    ): Result<Long> = coroutineScope {
+    ): Result<UploadedFile> = coroutineScope {
         val hash = sha256(file)
         val caption = "SD1|$relativePath|$hash|${file.lastModified()}|${file.length()}"
         val progressJob = launch {
@@ -146,10 +161,54 @@ class DriveRepository(
                     ),
                     caption = FormattedText(caption, emptyArray()),
                 ),
-            ).toResult().map { it.id }
+            ).toResult().map { message ->
+                val document = (message.content as? MessageDocument)?.document?.document
+                UploadedFile(
+                    messageId = message.id,
+                    fileId = document?.id ?: 0,
+                    remoteUniqueId = document?.remote?.uniqueId.orEmpty(),
+                    sha256 = hash,
+                )
+            }
         } finally {
             progressJob.cancel()
         }
+    }
+
+    suspend fun uploadManifest(folderPath: String, chatId: Long): Result<Unit> {
+        val files = index.filesInFolder(folderPath)
+        val generatedAt = System.currentTimeMillis()
+        val json = JSONObject().apply {
+            put("version", 1)
+            put("folder", folderPath)
+            put("generatedAt", generatedAt)
+            put("files", JSONArray().apply {
+                files.forEach { entry ->
+                    put(JSONObject().apply {
+                        put("path", entry.relativePath)
+                        put("size", entry.size)
+                        put("mtime", entry.modifiedAt)
+                        put("sha256", entry.sha256)
+                        put("messageId", entry.messageId)
+                        put("fileId", entry.fileId)
+                        put("uniqueId", entry.remoteUniqueId)
+                    })
+                }
+            })
+        }
+        val directory = File(context.cacheDir, "manifest").apply { mkdirs() }
+        val manifest = File(directory, "manifest.json").apply { writeText(json.toString()) }
+        return client.sendMessage(
+            chatId = chatId,
+            inputMessageContent = InputMessageDocument(
+                document = InputDocument(
+                    document = InputFileLocal(manifest.absolutePath),
+                    thumbnail = null,
+                    disableContentTypeDetection = false,
+                ),
+                caption = FormattedText("SD1MANIFEST|$generatedAt", emptyArray()),
+            ),
+        ).toResult().map { }
     }
 
     private fun sha256(file: File): String {
@@ -169,3 +228,10 @@ class DriveRepository(
         const val KEY_FOLDERS = "folders"
     }
 }
+
+data class UploadedFile(
+    val messageId: Long,
+    val fileId: Int,
+    val remoteUniqueId: String,
+    val sha256: String,
+)

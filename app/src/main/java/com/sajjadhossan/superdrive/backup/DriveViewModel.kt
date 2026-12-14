@@ -93,7 +93,7 @@ class DriveViewModel(private val repository: DriveRepository) : ViewModel() {
             File(folder).walkTopDown().filter { it.isFile && it.length() > 0 }.toList()
         }
         val pending = files.filterNot { repository.isUploaded(folder, it) }
-        if (pending.isEmpty()) {
+        if (pending.isEmpty() && repository.indexCount(folder) == 0) {
             _uiState.update {
                 it.copy(
                     backup = BackupState.Finished(folder, uploaded = 0, skipped = files.size, failed = 0),
@@ -129,12 +129,22 @@ class DriveViewModel(private val repository: DriveRepository) : ViewModel() {
                         ),
                     )
                 }
-            }.onSuccess {
-                repository.markUploaded(folder, file)
+            }.onSuccess { uploadedFile ->
+                repository.recordUpload(folder, file, chatId, uploadedFile)
                 uploaded++
             }.onFailure {
                 failed++
             }
+        }
+        val manifest = repository.uploadManifest(folder, chatId)
+        if (manifest.isFailure) {
+            _uiState.update {
+                it.copy(
+                    backup = BackupState.Failed(manifest.exceptionOrNull()?.message ?: "manifest upload failed"),
+                    isRunning = false,
+                )
+            }
+            return
         }
         _uiState.update {
             it.copy(
