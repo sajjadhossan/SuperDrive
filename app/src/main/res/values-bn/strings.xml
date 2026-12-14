@@ -69,4 +69,11 @@
     <string name="gallery_audio">অডিও</string>
     <string name="gallery_docs">ডকুমেন্ট</string>
     <string name="gallery_no_app">এই ফাইলটি খুলতে পারে এমন অ্যাপ ফোনে নেই</string>
+    <string name="home_subtitle">আপনার টেলিগ্রাম স্টোরেজ</string>
+    <string name="home_backup_title">ক্লাউড ব্যাকআপ</string>
+    <string name="home_backup_desc">ফোনের ফোল্ডার টেলিগ্রাম চ্যানেলে ব্যাকআপ করুন</string>
+    <string name="home_gallery_title">গ্যালারি</string>
+    <string name="home_gallery_desc">ছবি, ভিডিও, অডিও ও ডকুমেন্ট দেখুন</string>
+    <string name="home_files_title">ফাইল</string>
+    <string name="home_files_desc">ইনডেক্স রিস্টোর করে দরকারমতো ফাইল ডাউনলোড করুন</string>
 </resources>

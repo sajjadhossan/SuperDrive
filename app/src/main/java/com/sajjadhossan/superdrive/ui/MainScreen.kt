@@ -78,6 +78,11 @@ fun MainScreen(viewModel: AuthViewModel = viewModel()) {
         ),
     )
 
+    if (state is AuthUiState.Ready) {
+        DriveApp(auth = auth, accountName = accountName, onLogout = auth::logOut)
+        return
+    }
+
     Box(Modifier.fillMaxSize().background(background)) {
         Column(
             modifier = Modifier
@@ -102,11 +107,7 @@ fun MainScreen(viewModel: AuthViewModel = viewModel()) {
                         is AuthUiState.WaitPhone -> PhoneForm(onSubmit = auth::submitPhoneNumber)
                         is AuthUiState.WaitCode -> CodeForm(onSubmit = auth::submitCode)
                         is AuthUiState.WaitPassword -> PasswordForm(onSubmit = auth::submitPassword)
-                        is AuthUiState.Ready -> Column {
-                            ReadyContent(accountName = accountName, onLogout = auth::logOut)
-                            Spacer(Modifier.height(20.dp))
-                            DriveTabs(auth = auth)
-                        }
+                        is AuthUiState.Ready -> Unit
                     }
                 }
             }
@@ -323,56 +324,6 @@ private fun PasswordForm(onSubmit: (String) -> Unit) {
             onSubmit(password)
         },
     )
-}
-
-@Composable
-private fun ReadyContent(accountName: String?, onLogout: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        val initial = accountName?.trim()?.firstOrNull()?.uppercase() ?: "?"
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                initial,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        Icon(
-            Icons.Default.CheckCircle,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.secondary,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            stringResource(R.string.ready_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
-        if (!accountName.isNullOrBlank()) {
-            Spacer(Modifier.height(4.dp))
-            Text(
-                accountName,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.height(20.dp))
-        OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
-            Icon(Icons.Default.ExitToApp, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.logout))
-        }
-    }
 }
 
 @Composable

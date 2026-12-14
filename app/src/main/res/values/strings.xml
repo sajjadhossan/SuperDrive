@@ -69,4 +69,11 @@
     <string name="gallery_audio">Audio</string>
     <string name="gallery_docs">Docs</string>
     <string name="gallery_no_app">No app on this phone can open this file</string>
+    <string name="home_subtitle">Your Telegram storage</string>
+    <string name="home_backup_title">Cloud backup</string>
+    <string name="home_backup_desc">Back up phone folders to your Telegram channels</string>
+    <string name="home_gallery_title">Gallery</string>
+    <string name="home_gallery_desc">Browse photos, videos, audio and documents</string>
+    <string name="home_files_title">Files</string>
+    <string name="home_files_desc">Restore the index and download files on demand</string>
 </resources>
