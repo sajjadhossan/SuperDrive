@@ -63,7 +63,7 @@ object BackupEngine {
                 .toList()
         }
         val pending = files.filterNot { repository.isUploaded(folder, it) }
-        if (pending.isEmpty() && repository.indexCount(folder) == 0) {
+        if (pending.isEmpty() && repository.indexCount(folder) == 0 && !repository.hasLegacyUploads(folder)) {
             _state.value = BackupState.Finished(folder, uploaded = 0, skipped = files.size, failed = 0)
             return
         }
@@ -74,7 +74,15 @@ object BackupEngine {
         var uploaded = 0
         var failed = 0
         var firstError: String? = null
+        val sizeLimit = repository.maxUploadSize()
         for (file in pending) {
+            if (file.length() > sizeLimit) {
+                failed++
+                if (firstError == null) {
+                    firstError = "File too large: ${file.name} (${file.length()} bytes) - limit is $sizeLimit bytes"
+                }
+                continue
+            }
             val relative = file.relativeTo(File(folder)).path
             repository.uploadFile(chatId, file, relative) { uploadedBytes, total ->
                 _state.value = BackupState.Uploading(

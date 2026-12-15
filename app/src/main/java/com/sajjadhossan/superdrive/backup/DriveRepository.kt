@@ -115,7 +115,21 @@ class DriveRepository(
     private fun channelKey(folderPath: String): String = "channel:$folderPath"
 
     suspend fun ensureChannel(folderPath: String): Result<Long> {
-        prefs.getString(channelKey(folderPath), null)?.toLongOrNull()?.let { return Result.success(it) }
+        val stored = prefs.getString(channelKey(folderPath), null)?.toLongOrNull()
+        if (stored != null) {
+            val result = client.getChat(stored).toResult()
+            val chat = result.getOrNull()
+            val type = chat?.type
+            if (chat != null && type is ChatTypeSupergroup && type.isChannel) return Result.success(stored)
+            val gone = chat != null ||
+                result.exceptionOrNull()?.message?.contains("not found", ignoreCase = true) == true
+            if (!gone) {
+                return Result.failure(result.exceptionOrNull() ?: IllegalStateException("channel check failed"))
+            }
+            // The stored channel is gone: forget it, its legacy dedup entries and its index.
+            prefs.edit().remove(channelKey(folderPath)).remove(uploadedKey(folderPath)).apply()
+            index.deleteInFolder(folderPath)
+        }
         val title = channelTitle(folderPath)
         findExistingChannel(title)?.let { chatId ->
             prefs.edit().putString(channelKey(folderPath), chatId.toString()).apply()
@@ -134,6 +148,12 @@ class DriveRepository(
             chat.id
         }
     }
+
+    fun maxUploadSize(): Long =
+        if (auth.isPremium.value) 4L * 1024 * 1024 * 1024 else 2L * 1024 * 1024 * 1024
+
+    fun hasLegacyUploads(folderPath: String): Boolean =
+        prefs.getStringSet(uploadedKey(folderPath), emptySet()).orEmpty().isNotEmpty()
 
     private fun channelTitle(folderPath: String): String = "SuperDrive · ${File(folderPath).name}"
 

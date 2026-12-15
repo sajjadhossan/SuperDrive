@@ -170,6 +170,10 @@ class BackupIndex(context: Context) :
         }
     }
 
+    fun deleteInFolder(folder: String) {
+        writableDatabase.delete(TABLE, "$COL_FOLDER = ?", arrayOf(folder))
+    }
+
     private companion object {
         const val DATABASE_NAME = "backup_index.db"
         const val DATABASE_VERSION = 2
