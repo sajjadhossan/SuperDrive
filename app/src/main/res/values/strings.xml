@@ -198,8 +198,8 @@
     <string name="cd_backed_up">Backed up</string>
     <string name="cd_not_backed_up">Not backed up</string>
     <string name="cancel">Cancel</string>
-    <string name="backup_auto">Auto</string>
-    <string name="backup_delete">Delete</string>
+    <string name="backup_auto">Auto backup</string>
+    <string name="backup_delete">Delete after backup</string>
     <string name="settings_cleanup">Delete backed-up files</string>
     <string name="settings_cleanup_running">Deleting…</string>
     <string name="settings_cleanup_title">Delete backed-up files?</string>
@@ -217,4 +217,9 @@
     <string name="files_rename_failed">Could not rename</string>
     <string name="files_deleted">Deleted</string>
     <string name="files_delete_failed">Could not delete</string>
+    <string name="files_delete_folder">Delete folder</string>
+    <string name="files_delete_file">Delete file</string>
+    <string name="files_phone_tab">Phone</string>
+    <string name="files_backup_tab">Backup</string>
+    <string name="files_backup_empty">No backed-up files yet</string>
 </resources>

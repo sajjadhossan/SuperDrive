@@ -198,8 +198,8 @@
     <string name="cd_backed_up">ব্যাকআপ হয়েছে</string>
     <string name="cd_not_backed_up">ব্যাকআপ হয়নি</string>
     <string name="cancel">বাতিল</string>
-    <string name="backup_auto">অটো</string>
-    <string name="backup_delete">মুছুন</string>
+    <string name="backup_auto">অটো ব্যাকআপ</string>
+    <string name="backup_delete">ব্যাকআপের পর মুছুন</string>
     <string name="settings_cleanup">ব্যাকআপ হওয়া ফাইল মুছুন</string>
     <string name="settings_cleanup_running">মুছে ফেলা হচ্ছে…</string>
     <string name="settings_cleanup_title">ব্যাকআপ হওয়া ফাইল মুছবেন?</string>
@@ -217,4 +217,9 @@
     <string name="files_rename_failed">নাম বদলানো যায়নি</string>
     <string name="files_deleted">মুছে ফেলা হয়েছে</string>
     <string name="files_delete_failed">মোছা যায়নি</string>
+    <string name="files_delete_folder">ফোল্ডার মুছুন</string>
+    <string name="files_delete_file">ফাইল মুছুন</string>
+    <string name="files_phone_tab">ফোন</string>
+    <string name="files_backup_tab">ব্যাকআপ</string>
+    <string name="files_backup_empty">এখনো কোনো ব্যাকআপ ফাইল নেই</string>
 </resources>

@@ -44,14 +44,18 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -110,6 +114,23 @@ fun FileBrowserSection(
     BackHandler(enabled = state.canGoUp) { viewModel.goUp() }
 
     Column(Modifier.fillMaxWidth()) {
+        var tab by rememberSaveable { mutableIntStateOf(0) }
+        TabRow(selectedTabIndex = tab) {
+            Tab(
+                selected = tab == 0,
+                onClick = { tab = 0 },
+                text = { Text(stringResource(R.string.files_phone_tab)) },
+            )
+            Tab(
+                selected = tab == 1,
+                onClick = { tab = 1 },
+                text = { Text(stringResource(R.string.files_backup_tab)) },
+            )
+        }
+        if (tab == 1) {
+            BackupTreeSection(auth = auth, snackbarHostState = snackbarHostState)
+            return@Column
+        }
         if (!state.storageGranted) {
             ElevatedCard(shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(16.dp)) {
@@ -629,7 +650,7 @@ private fun EntryMenu(
                 },
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.gallery_delete)) },
+                text = { Text(stringResource(if (showBackupOptions) R.string.files_delete_folder else R.string.files_delete_file)) },
                 onClick = {
                     onDelete()
                     expanded = false
