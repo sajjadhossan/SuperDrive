@@ -108,6 +108,16 @@ class BackupIndex(context: Context) :
         readableDatabase.rawQuery("SELECT * FROM $TABLE ORDER BY folder, relative_path", null)
             .use { cursor -> readAll(cursor) }
 
+    fun totalSize(): Long =
+        readableDatabase.rawQuery("SELECT SUM($COL_SIZE) FROM $TABLE", null)
+            .use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+
+    fun entriesMissingThumbnail(): List<IndexedFile> =
+        readableDatabase.rawQuery(
+            "SELECT * FROM $TABLE WHERE $COL_THUMBNAIL IS NULL AND $COL_MESSAGE_ID != 0",
+            null,
+        ).use { cursor -> readAll(cursor) }
+
     fun countInFolder(folder: String): Int =
         readableDatabase.rawQuery(
             "SELECT COUNT(*) FROM $TABLE WHERE folder = ?",

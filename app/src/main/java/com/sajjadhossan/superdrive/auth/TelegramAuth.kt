@@ -21,9 +21,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
 
-class TelegramAuth(context: Context) {
+class TelegramAuth private constructor(private val appContext: Context) {
 
-    private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val client = TdlClient.create()
     private val credentialsStore = ApiCredentialsStore(appContext)
@@ -180,5 +179,16 @@ class TelegramAuth(context: Context) {
             is TdlResult.Failure ->
                 _error.value = result.message.ifBlank { "TDLib error ${result.code}" }
         }
+    }
+
+    companion object {
+        @Volatile
+        private var instance: TelegramAuth? = null
+
+        /** One TDLib client per process; the UI and the backup worker share it. */
+        fun getInstance(context: Context): TelegramAuth =
+            instance ?: synchronized(this) {
+                instance ?: TelegramAuth(context.applicationContext).also { instance = it }
+            }
     }
 }

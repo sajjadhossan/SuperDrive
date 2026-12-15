@@ -19,8 +19,8 @@ android {
         applicationId = "com.sajjadhossan.superdrive"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "0.18.0"
+        versionCode = 19
+        versionName = "0.19.0"
 
         buildConfigField("int", "TG_API_ID", telegramApiId.toString())
         buildConfigField("String", "TG_API_HASH", "\"$telegramApiHash\"")
@@ -72,4 +72,5 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.2")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6")
     implementation("dev.g000sha256:tdl-coroutines:19.0.0")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 }

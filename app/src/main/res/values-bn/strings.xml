@@ -135,4 +135,22 @@
     <string name="files_cannot_open">এই ফাইলটা খোলা যাচ্ছে না</string>
     <string name="profile_premium">প্রিমিয়াম</string>
     <string name="profile_no_phone">ফোন নম্বর নেই</string>
+    <string name="home_settings_title">সেটিংস</string>
+    <string name="home_settings_desc">ব্যাকআপের শর্ত, হিডেন ফাইল, স্টোরেজ</string>
+    <string name="settings_general">সাধারণ</string>
+    <string name="settings_show_hidden">হিডেন ফাইল দেখাও</string>
+    <string name="settings_show_hidden_desc">ফাইল ব্রাউজারে ডট ফাইল ও ফোল্ডার দেখাবে</string>
+    <string name="settings_backup">ব্যাকআপ</string>
+    <string name="settings_wifi_only">শুধু ওয়াইফাইতে ব্যাকআপ</string>
+    <string name="settings_wifi_only_desc">ব্যাকআপে মোবাইল ডেটা ব্যবহার হবে না</string>
+    <string name="settings_charging_only">শুধু চার্জিংয়ে ব্যাকআপ</string>
+    <string name="settings_charging_only_desc">ফোন চার্জে থাকলে তবেই ব্যাকআপ শুরু হবে</string>
+    <string name="settings_auto_backup">অটো ব্যাকআপ</string>
+    <string name="settings_auto_backup_desc">ব্যাকগ্রাউন্ডে আপনার ফোল্ডার ব্যাকআপ হবে</string>
+    <string name="settings_auto_backup_interval">কতক্ষণ পরপর</string>
+    <string name="settings_storage">স্টোরেজ</string>
+    <string name="settings_storage_used">টেলিগ্রামে ইনডেক্সড: %1$s</string>
+    <string name="settings_repair">গ্যালারি থাম্বনেইল মেরামত</string>
+    <string name="settings_repairing">মেরামত হচ্ছে…</string>
+    <string name="settings_repair_done">%1$dটি থাম্বনেইল মেরামত হয়েছে</string>
 </resources>

@@ -50,7 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import android.graphics.BitmapFactory
 
-private enum class DriveRoute { Home, Backup, Gallery, Files, Vault, Notes, Security }
+private enum class DriveRoute { Home, Backup, Gallery, Files, Vault, Notes, Security, Settings }
 
 @Composable
 fun DriveApp(
@@ -111,6 +111,10 @@ fun DriveApp(
                 title = stringResource(R.string.home_vault_title),
                 onBack = { routeIndex = 0 },
             ) { VaultSection() }
+            DriveRoute.Settings -> FeatureScreen(
+                title = stringResource(R.string.home_settings_title),
+                onBack = { routeIndex = 0 },
+            ) { SettingsSection(auth = auth, onLogout = onLogout) }
         }
     }
 }
@@ -175,6 +179,12 @@ private fun HomeContent(
             title = stringResource(R.string.home_security_title),
             description = stringResource(R.string.home_security_desc),
         ) { onOpen(DriveRoute.Security) }
+        Spacer(Modifier.height(12.dp))
+        FeatureTile(
+            glyph = "⚙️",
+            title = stringResource(R.string.home_settings_title),
+            description = stringResource(R.string.home_settings_desc),
+        ) { onOpen(DriveRoute.Settings) }
     }
 }
 

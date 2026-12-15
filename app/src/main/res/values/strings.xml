@@ -135,4 +135,22 @@
     <string name="files_cannot_open">This file cannot be opened</string>
     <string name="profile_premium">Premium</string>
     <string name="profile_no_phone">No phone number</string>
+    <string name="home_settings_title">Settings</string>
+    <string name="home_settings_desc">Backup conditions, hidden files, storage</string>
+    <string name="settings_general">General</string>
+    <string name="settings_show_hidden">Show hidden files</string>
+    <string name="settings_show_hidden_desc">Show dot files and folders in the file browser</string>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_wifi_only">Back up on Wi-Fi only</string>
+    <string name="settings_wifi_only_desc">Never use mobile data for backups</string>
+    <string name="settings_charging_only">Back up while charging only</string>
+    <string name="settings_charging_only_desc">Start backups only when the phone is charging</string>
+    <string name="settings_auto_backup">Automatic backup</string>
+    <string name="settings_auto_backup_desc">Back up your folders in the background</string>
+    <string name="settings_auto_backup_interval">How often</string>
+    <string name="settings_storage">Storage</string>
+    <string name="settings_storage_used">Indexed in Telegram: %1$s</string>
+    <string name="settings_repair">Repair gallery thumbnails</string>
+    <string name="settings_repairing">Repairing…</string>
+    <string name="settings_repair_done">%1$d thumbnails repaired</string>
 </resources>

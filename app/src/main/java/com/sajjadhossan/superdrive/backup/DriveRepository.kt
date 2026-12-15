@@ -8,6 +8,7 @@ import android.os.Environment
 import android.util.Base64
 import com.sajjadhossan.superdrive.auth.TelegramAuth
 import dev.g000sha256.tdl.TdlClient
+import dev.g000sha256.tdl.TdlResult
 import dev.g000sha256.tdl.dto.ChatTypeSupergroup
 import dev.g000sha256.tdl.dto.FormattedText
 import dev.g000sha256.tdl.dto.InputDocument
@@ -287,6 +288,34 @@ class DriveRepository(
 
     fun allIndexedFiles(): List<IndexedFile> = index.allFiles()
 
+    fun totalIndexedBytes(): Long = index.totalSize()
+
+    /** Re-downloads real Telegram thumbnails for entries that still have none. */
+    suspend fun repairThumbnails(): Int {
+        var repaired = 0
+        val missing = index.entriesMissingThumbnail()
+        for (entry in missing) {
+            val message = when (val result = client.getMessage(entry.chatId, entry.messageId)) {
+                is TdlResult.Success -> result.result
+                is TdlResult.Failure -> continue
+            }
+            val document = (message.content as? MessageDocument)?.document ?: continue
+            val bytes = loadThumbnailBytes(document.thumbnail) ?: document.minithumbnail?.data
+            if (bytes != null) {
+                index.updateThumbnail(
+                    entry.folder,
+                    entry.relativePath,
+                    entry.size,
+                    entry.modifiedAt,
+                    document.mimeType,
+                    bytes,
+                )
+                repaired++
+            }
+        }
+        return repaired
+    }
+
     suspend fun downloadFile(
         folderPath: String,
         entry: IndexedFile,
@@ -429,7 +458,7 @@ class DriveRepository(
         val restored = mutableSetOf<String>()
         for (message in history.messages) {
             val document = (message?.content as? MessageDocument) ?: continue
-            val path = (document.caption?.text ?: "").split("|").getOrNull(1) ?: continue
+            val path = document.caption.text.split("|").getOrNull(1) ?: continue
             if (path !in SECURITY_FILES || path in restored) continue
             val file = client.downloadFile(
                 fileId = document.document.document.id,
