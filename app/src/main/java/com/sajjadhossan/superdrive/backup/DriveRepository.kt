@@ -321,6 +321,28 @@ class DriveRepository(
         }
     }
 
+    suspend fun backfillThumbnails(folderPath: String, limit: Int = 50): Int {
+        var filled = 0
+        for (entry in index.filesInFolder(folderPath)) {
+            if (filled >= limit) break
+            if (entry.thumbnail != null || entry.messageId == 0L) continue
+            val message = client.getMessage(entry.chatId, entry.messageId)
+                .toResult().getOrNull() ?: continue
+            val document = (message.content as? MessageDocument)?.document ?: continue
+            val data = document.minithumbnail?.data ?: continue
+            index.updateThumbnail(
+                folder = entry.folder,
+                relativePath = entry.relativePath,
+                size = entry.size,
+                modifiedAt = entry.modifiedAt,
+                mime = document.mimeType,
+                thumbnail = data,
+            )
+            filled++
+        }
+        return filled
+    }
+
     private fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->

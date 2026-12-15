@@ -78,6 +78,26 @@ class BackupIndex(context: Context) :
         writableDatabase.insertWithOnConflict(TABLE, null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    fun updateThumbnail(
+        folder: String,
+        relativePath: String,
+        size: Long,
+        modifiedAt: Long,
+        mime: String,
+        thumbnail: ByteArray?,
+    ) {
+        val values = ContentValues().apply {
+            put(COL_MIME, mime)
+            put(COL_THUMBNAIL, thumbnail)
+        }
+        writableDatabase.update(
+            TABLE,
+            values,
+            "$COL_FOLDER = ? AND $COL_RELATIVE_PATH = ? AND $COL_SIZE = ? AND $COL_MODIFIED_AT = ?",
+            arrayOf(folder, relativePath, size.toString(), modifiedAt.toString()),
+        )
+    }
+
     fun filesInFolder(folder: String): List<IndexedFile> =
         readableDatabase.rawQuery(
             "SELECT * FROM $TABLE WHERE folder = ? ORDER BY relative_path",

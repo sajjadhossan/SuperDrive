@@ -251,6 +251,16 @@ private fun MediaCell(entry: IndexedFile, onClick: () -> Unit) {
             } else {
                 Text(entry.kind().glyph, style = MaterialTheme.typography.headlineMedium)
             }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(4.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
+                    .padding(horizontal = 5.dp, vertical = 2.dp),
+            ) {
+                Text(entry.kind().glyph, style = MaterialTheme.typography.labelSmall)
+            }
         }
         Spacer(Modifier.height(8.dp))
         Text(
