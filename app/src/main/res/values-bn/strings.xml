@@ -165,8 +165,8 @@
     <string name="files_stats_title">ব্যাকআপ অবস্থা</string>
     <string name="files_stats_detail">%2$d ফাইলের মধ্যে %1$dটি ব্যাকআপ হয়েছে</string>
     <string name="files_device_gallery">এই ফোনে</string>
-    <string name="files_device_gallery_hint">ফোনে পাওয়া সব ছবি</string>
-    <string name="files_device_gallery_empty">কোনো ছবি পাওয়া যায়নি</string>
+    <string name="files_device_gallery_hint">ফোনের সব ছবি, ভিডিও, অডিও ও ডকুমেন্ট</string>
+    <string name="files_device_gallery_empty">কোনো মিডিয়া পাওয়া যায়নি</string>
     <string name="gallery_view">ভিউ</string>
     <string name="gallery_rename">নাম বদলান</string>
     <string name="gallery_delete">মুছুন</string>
@@ -197,4 +197,11 @@
     <string name="home_backup_started">ব্যাকআপ শুরু হয়েছে</string>
     <string name="cd_backed_up">ব্যাকআপ হয়েছে</string>
     <string name="cd_not_backed_up">ব্যাকআপ হয়নি</string>
+    <string name="cancel">বাতিল</string>
+    <string name="backup_auto">অটো</string>
+    <string name="settings_delete_after_backup">ব্যাকআপের পর ফাইল মুছুন</string>
+    <string name="settings_delete_after_backup_desc">ফাইল নিরাপদে টেলিগ্রামে গেলে ফোনের জায়গা খালি করুন</string>
+    <string name="settings_delete_after_backup_title">ব্যাকআপের পর ফাইল মুছবেন?</string>
+    <string name="settings_delete_after_backup_warning">ফাইল আপলোড ও ইনডেক্স হওয়ার পরই কেবল এই ফোন থেকে মুছে যাবে। এগুলো আপনার টেলিগ্রাম চ্যানেলে থাকবে এবং ব্যাকআপ স্ক্রিন থেকে ফিরিয়ে আনা যাবে।</string>
+    <string name="settings_delete_after_backup_confirm">মুছে ফেলুন</string>
 </resources>

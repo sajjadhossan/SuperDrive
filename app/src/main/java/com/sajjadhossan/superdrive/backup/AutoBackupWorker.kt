@@ -5,6 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import com.sajjadhossan.superdrive.auth.TelegramAuth
+import com.sajjadhossan.superdrive.settings.SettingsStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -22,13 +23,17 @@ class AutoBackupWorker(
     override suspend fun doWork(): Result {
         val telegramAuth = TelegramAuth.getInstance(applicationContext)
         val repository = DriveRepository(applicationContext, telegramAuth)
+        val settings = SettingsStore.newInstance(applicationContext)
 
         if (!ConnectivityConditions.canBackupNow(applicationContext)) {
             // Do not touch state; let WorkManager retry per its backoff policy.
             return Result.retry()
         }
 
-        val folders = withContext(Dispatchers.IO) { repository.folders() }
+        val configured = withContext(Dispatchers.IO) { repository.folders() }
+        // Folders picked for automatic backup; none picked means every configured folder.
+        val picked = settings.autoBackupFolders()
+        val folders = if (picked.isEmpty()) configured else configured.filter { it in picked }
         if (folders.isEmpty()) return Result.success()
 
         if (BackupEngine.isRunning) {
@@ -36,10 +41,10 @@ class AutoBackupWorker(
             return Result.success()
         }
 
-        // Automatic backups upload each configured folder once, in order.
+        // Automatic backups upload each selected folder once, in order.
         for (folder in folders) {
             if (BackupEngine.isRunning) return Result.success()
-            BackupEngine.start(repository, folder)
+            BackupEngine.start(repository, folder, settings.deleteAfterBackup())
             UploadService.start(applicationContext, folder)
             // Wait until this folder's backup finishes (idle) before the next.
             var idle = false

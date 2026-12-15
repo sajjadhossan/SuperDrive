@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sajjadhossan.superdrive.auth.TelegramAuth
+import com.sajjadhossan.superdrive.settings.SettingsStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,6 +40,7 @@ sealed interface BackupState {
 data class DriveUiState(
     val storageGranted: Boolean = false,
     val folders: List<String> = emptyList(),
+    val autoFolders: Set<String> = emptySet(),
     val backup: BackupState = BackupState.Idle,
     val isRunning: Boolean = false,
 )
@@ -67,8 +69,20 @@ class DriveViewModel(
 
     fun refresh() {
         _uiState.update {
-            it.copy(storageGranted = repository.hasStorageAccess(), folders = repository.folders())
+            it.copy(
+                storageGranted = repository.hasStorageAccess(),
+                folders = repository.folders(),
+                autoFolders = SettingsStore.newInstance(appContext).autoBackupFolders(),
+            )
         }
+    }
+
+    fun toggleAutoFolder(path: String) {
+        val settings = SettingsStore.newInstance(appContext)
+        val current = settings.autoBackupFolders().toMutableSet()
+        if (!current.add(path)) current.remove(path)
+        settings.setAutoBackupFolders(current)
+        _uiState.update { it.copy(autoFolders = current) }
     }
 
     fun addFolder(path: String) {
@@ -85,7 +99,11 @@ class DriveViewModel(
 
     fun startBackup(folder: String) {
         if (BackupEngine.isRunning) return
-        BackupEngine.start(repository, folder)
+        BackupEngine.start(
+            repository,
+            folder,
+            SettingsStore.newInstance(appContext).deleteAfterBackup(),
+        )
         UploadService.start(appContext, folder)
     }
 

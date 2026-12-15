@@ -27,11 +27,11 @@ object BackupEngine {
     val isRunning: Boolean
         get() = job?.isActive == true
 
-    fun start(repository: DriveRepository, folder: String) {
+    fun start(repository: DriveRepository, folder: String, deleteAfterBackup: Boolean = false) {
         if (job?.isActive == true) return
         job = scope.launch {
             try {
-                run(repository, folder)
+                run(repository, folder, deleteAfterBackup)
             } catch (cancelled: CancellationException) {
                 _state.value = BackupState.Idle
                 throw cancelled
@@ -47,7 +47,7 @@ object BackupEngine {
         _state.value = BackupState.Idle
     }
 
-    private suspend fun run(repository: DriveRepository, folder: String) {
+    private suspend fun run(repository: DriveRepository, folder: String, deleteAfterBackup: Boolean) {
         _state.value = BackupState.Scanning(folder)
         val files = withContext(Dispatchers.IO) {
             File(folder).walkTopDown().filter { it.isFile && it.length() > 0 }.toList()
@@ -77,6 +77,8 @@ object BackupEngine {
                 )
             }.onSuccess { uploadedFile ->
                 repository.recordUpload(folder, file, chatId, uploadedFile)
+                // Only after the upload succeeded and the index recorded it.
+                if (deleteAfterBackup) file.delete()
                 uploaded++
             }.onFailure {
                 failed++

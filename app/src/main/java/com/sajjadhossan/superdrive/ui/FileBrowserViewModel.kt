@@ -34,8 +34,9 @@ data class BackupStats(val totalFiles: Int, val backedUpFiles: Int) {
         get() = if (totalFiles <= 0) 0 else (backedUpFiles * 100 / totalFiles).coerceIn(0, 100)
 }
 
-data class DevicePicture(
+data class DeviceMedia(
     val file: File,
+    val kind: MediaKind,
     val modifiedAt: Long,
     val backedUp: Boolean,
 )
@@ -47,7 +48,8 @@ data class FileBrowserUiState(
     val storageGranted: Boolean = true,
     val showHidden: Boolean = true,
     val stats: BackupStats? = null,
-    val pictures: List<DevicePicture> = emptyList(),
+    val media: List<DeviceMedia> = emptyList(),
+    val mediaFilter: MediaKind? = null,
     val mediaLoading: Boolean = true,
     val error: String? = null,
 ) {
@@ -96,7 +98,11 @@ class FileBrowserViewModel(
         }
     }
 
-    /** Counts files on the phone, how many are backed up, and collects the device picture gallery. */
+    fun setMediaFilter(kind: MediaKind?) {
+        _uiState.update { it.copy(mediaFilter = kind) }
+    }
+
+    /** Counts files on the phone, how many are backed up, and collects the device media gallery. */
     private fun loadOverview() {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
@@ -106,29 +112,33 @@ class FileBrowserViewModel(
                         .toHashSet()
                     val root = Environment.getExternalStorageDirectory()
                     var total = 0
-                    val pictures = mutableListOf<DevicePicture>()
+                    val byKind = MediaKind.entries.associateWith { mutableListOf<DeviceMedia>() }
                     root.walkTopDown()
                         .onEnter { it == root || it.name != "Android" }
                         .forEach { file ->
                             if (!file.isFile || file.length() <= 0L) return@forEach
                             total++
-                            if (IMAGE_EXTENSIONS.matches(file.name.lowercase(Locale.US))) {
-                                pictures += DevicePicture(
-                                    file = file,
-                                    modifiedAt = file.lastModified(),
-                                    backedUp = indexedPaths.contains(file.absolutePath),
-                                )
-                            }
+                            val kind = kindOf(file.name) ?: return@forEach
+                            byKind.getValue(kind) += DeviceMedia(
+                                file = file,
+                                kind = kind,
+                                modifiedAt = file.lastModified(),
+                                backedUp = indexedPaths.contains(file.absolutePath),
+                            )
                         }
-                    pictures.sortByDescending { it.modifiedAt }
-                    BackupStats(totalFiles = total, backedUpFiles = indexedPaths.size) to
-                        pictures.take(MAX_PICTURES)
+                    val media = byKind.values
+                        .flatMap { list ->
+                            list.sortByDescending { it.modifiedAt }
+                            list.take(MAX_MEDIA_PER_KIND)
+                        }
+                        .sortedByDescending { it.modifiedAt }
+                    BackupStats(totalFiles = total, backedUpFiles = indexedPaths.size) to media
                 }.getOrNull()
             }
             _uiState.update {
                 it.copy(
                     stats = result?.first,
-                    pictures = result?.second ?: emptyList(),
+                    media = result?.second ?: emptyList(),
                     mediaLoading = false,
                 )
             }
@@ -186,8 +196,23 @@ class FileBrowserViewModel(
 
     companion object {
         private const val KEY_SHOW_HIDDEN = "show_hidden"
-        private const val MAX_PICTURES = 300
+        private const val MAX_MEDIA_PER_KIND = 120
         private val IMAGE_EXTENSIONS = Regex(".*\\.(jpg|jpeg|png|webp|gif|heic|heif|bmp)$")
+        private val VIDEO_EXTENSIONS = Regex(".*\\.(mp4|mkv|webm|3gp|mov|avi|m4v)$")
+        private val AUDIO_EXTENSIONS = Regex(".*\\.(mp3|m4a|aac|ogg|opus|wav|flac|amr)$")
+        private val DOCUMENT_EXTENSIONS =
+            Regex(".*\\.(pdf|doc|docx|txt|md|rtf|csv|json|xml|ppt|pptx|xls|xlsx|zip|rar|7z|apk|epub)$")
+
+        private fun kindOf(name: String): MediaKind? {
+            val lower = name.lowercase(Locale.US)
+            return when {
+                lower.matches(IMAGE_EXTENSIONS) -> MediaKind.Photo
+                lower.matches(VIDEO_EXTENSIONS) -> MediaKind.Video
+                lower.matches(AUDIO_EXTENSIONS) -> MediaKind.Audio
+                lower.matches(DOCUMENT_EXTENSIONS) -> MediaKind.Document
+                else -> null
+            }
+        }
 
         fun factory(context: Context, auth: TelegramAuth): ViewModelProvider.Factory = viewModelFactory {
             initializer {

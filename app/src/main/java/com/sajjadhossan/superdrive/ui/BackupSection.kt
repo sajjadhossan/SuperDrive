@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -124,10 +125,12 @@ fun BackupSection(auth: TelegramAuth) {
         } else {
             FolderList(
                 folders = state.folders,
+                autoFolders = state.autoFolders,
                 enabled = !state.isRunning,
                 isPreset = viewModel::isPreset,
                 onBackup = viewModel::startBackup,
                 onRemove = viewModel::removeFolder,
+                onToggleAuto = viewModel::toggleAutoFolder,
                 onAdd = viewModel::addFolder,
             )
             Spacer(Modifier.height(12.dp))
@@ -168,10 +171,12 @@ private fun StoragePermissionCard(onGrant: () -> Unit) {
 @Composable
 private fun FolderList(
     folders: List<String>,
+    autoFolders: Set<String>,
     enabled: Boolean,
     isPreset: (String) -> Boolean,
     onBackup: (String) -> Unit,
     onRemove: (String) -> Unit,
+    onToggleAuto: (String) -> Unit,
     onAdd: (String) -> Unit,
 ) {
     var showDialog by remember { mutableStateOf(false) }
@@ -181,8 +186,10 @@ private fun FolderList(
                 path = folder,
                 enabled = enabled,
                 removable = !isPreset(folder),
+                autoEnabled = autoFolders.contains(folder),
                 onBackup = { onBackup(folder) },
                 onRemove = { onRemove(folder) },
+                onToggleAuto = { onToggleAuto(folder) },
             )
         }
         if (folders.isEmpty()) {
@@ -219,8 +226,10 @@ private fun FolderRow(
     path: String,
     enabled: Boolean,
     removable: Boolean,
+    autoEnabled: Boolean,
     onBackup: () -> Unit,
     onRemove: () -> Unit,
+    onToggleAuto: () -> Unit,
 ) {
     val name = remember(path) { File(path).name }
     Surface(
@@ -259,6 +268,19 @@ private fun FolderRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Checkbox(
+                    checked = autoEnabled,
+                    onCheckedChange = { onToggleAuto() },
+                    enabled = enabled,
+                )
+                Text(
+                    stringResource(R.string.backup_auto),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (autoEnabled) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             IconButton(onClick = onBackup, enabled = enabled) {

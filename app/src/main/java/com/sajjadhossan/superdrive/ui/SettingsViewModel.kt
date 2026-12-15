@@ -24,6 +24,7 @@ data class SettingsUiState(
     val chargingOnly: Boolean = false,
     val autoBackupEnabled: Boolean = false,
     val autoBackupIntervalMinutes: Int = SettingsStore.DEFAULT_INTERVAL_MINUTES,
+    val deleteAfterBackup: Boolean = false,
     val storageBytes: Long = 0L,
     val repairing: Boolean = false,
     val repaired: Int? = null,
@@ -49,6 +50,7 @@ class SettingsViewModel(
         chargingOnly = settings.backupChargingOnly(),
         autoBackupEnabled = settings.autoBackupEnabled(),
         autoBackupIntervalMinutes = settings.autoBackupIntervalMinutes(),
+        deleteAfterBackup = settings.deleteAfterBackup(),
         storageBytes = repository.totalIndexedBytes(),
     )
 
@@ -81,6 +83,11 @@ class SettingsViewModel(
         settings.setAutoBackupIntervalMinutes(value)
         AutoBackupScheduler.apply(context)
         _uiState.update { it.copy(autoBackupIntervalMinutes = value) }
+    }
+
+    fun setDeleteAfterBackup(value: Boolean) {
+        settings.setDeleteAfterBackup(value)
+        _uiState.update { it.copy(deleteAfterBackup = value) }
     }
 
     fun refreshStorage() {

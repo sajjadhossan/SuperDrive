@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +29,7 @@ import androidx.compose.foundation.rememberScrollState
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.IconButton
@@ -170,10 +173,33 @@ fun FileBrowserSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(8.dp))
+        val filteredMedia = remember(state.media, state.mediaFilter) {
+            state.mediaFilter?.let { kind -> state.media.filter { it.kind == kind } } ?: state.media
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            FilterChip(
+                selected = state.mediaFilter == null,
+                onClick = { viewModel.setMediaFilter(null) },
+                label = { Text(stringResource(R.string.gallery_all)) },
+            )
+            MediaKind.entries.forEach { kind ->
+                FilterChip(
+                    selected = state.mediaFilter == kind,
+                    onClick = { viewModel.setMediaFilter(kind) },
+                    label = { Text(stringResource(kind.labelRes)) },
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         when {
             state.mediaLoading -> ShimmerGrid(cells = 6)
-            state.pictures.isEmpty() -> EmptyState(
-                iconRes = R.drawable.ic_image,
+            filteredMedia.isEmpty() -> EmptyState(
+                iconRes = R.drawable.ic_photo_library,
                 message = stringResource(R.string.files_device_gallery_empty),
             )
             else -> LazyVerticalGrid(
@@ -182,9 +208,9 @@ fun FileBrowserSection(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                items(state.pictures, key = { it.file.absolutePath }) { picture ->
-                    DevicePictureCell(picture = picture) {
-                        openError = openFile(context, picture.file)
+                items(filteredMedia, key = { it.file.absolutePath }) { media ->
+                    DeviceMediaCell(media = media) {
+                        openError = openFile(context, media.file)
                     }
                 }
             }
@@ -366,7 +392,7 @@ private fun FileRow(entry: BrowserEntry, onClick: () -> Unit) {
 }
 
 @Composable
-private fun DevicePictureCell(picture: DevicePicture, onClick: () -> Unit) {
+private fun DeviceMediaCell(media: DeviceMedia, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .height(96.dp)
@@ -374,23 +400,39 @@ private fun DevicePictureCell(picture: DevicePicture, onClick: () -> Unit) {
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClick = onClick),
     ) {
-        SubcomposeAsyncImage(
-            model = picture.file,
-            contentDescription = picture.file.name,
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-            modifier = Modifier.fillMaxWidth().height(96.dp),
-            loading = { ShimmerBox(Modifier.fillMaxWidth().height(96.dp)) },
-            error = {
-                Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
-                    Icon(
-                        painterResource(R.drawable.ic_image),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-            },
-        )
+        if (media.kind == MediaKind.Photo) {
+            SubcomposeAsyncImage(
+                model = media.file,
+                contentDescription = media.file.name,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().height(96.dp),
+                loading = { ShimmerBox(Modifier.fillMaxWidth().height(96.dp)) },
+                error = { MediaKindFallback(media.kind) },
+            )
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(96.dp)
+                    .padding(horizontal = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    painter = painterResource(media.kind.iconRes),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(26.dp),
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    media.file.name,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -401,16 +443,28 @@ private fun DevicePictureCell(picture: DevicePicture, onClick: () -> Unit) {
         ) {
             Icon(
                 painter = painterResource(
-                    if (picture.backedUp) R.drawable.ic_check_circle else R.drawable.ic_unchecked,
+                    if (media.backedUp) R.drawable.ic_check_circle else R.drawable.ic_unchecked,
                 ),
                 contentDescription = stringResource(
-                    if (picture.backedUp) R.string.cd_backed_up else R.string.cd_not_backed_up,
+                    if (media.backedUp) R.string.cd_backed_up else R.string.cd_not_backed_up,
                 ),
-                tint = if (picture.backedUp) MaterialTheme.colorScheme.primary
+                tint = if (media.backedUp) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(14.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun MediaKindFallback(kind: MediaKind) {
+    Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
+        Icon(
+            painter = painterResource(kind.iconRes),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(28.dp),
+        )
     }
 }
 

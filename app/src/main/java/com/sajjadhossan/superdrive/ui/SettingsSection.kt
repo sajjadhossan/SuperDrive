@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +19,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -38,6 +42,7 @@ fun SettingsSection(
     ),
 ) {
     val state by viewModel.uiState.collectAsState()
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SettingsGroup(title = stringResource(R.string.settings_general)) {
@@ -61,6 +66,15 @@ fun SettingsSection(
                 description = stringResource(R.string.settings_charging_only_desc),
                 checked = state.chargingOnly,
                 onCheckedChange = viewModel::setChargingOnly,
+            )
+            SettingSwitch(
+                title = stringResource(R.string.settings_delete_after_backup),
+                description = stringResource(R.string.settings_delete_after_backup_desc),
+                checked = state.deleteAfterBackup,
+                onCheckedChange = { enabled ->
+                    if (enabled) showDeleteConfirm = true
+                    else viewModel.setDeleteAfterBackup(false)
+                },
             )
             SettingSwitch(
                 title = stringResource(R.string.settings_auto_backup),
@@ -122,6 +136,27 @@ fun SettingsSection(
                 error,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
+            )
+        }
+
+        if (showDeleteConfirm) {
+            AlertDialog(
+                onDismissRequest = { showDeleteConfirm = false },
+                title = { Text(stringResource(R.string.settings_delete_after_backup_title)) },
+                text = { Text(stringResource(R.string.settings_delete_after_backup_warning)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            viewModel.setDeleteAfterBackup(true)
+                            showDeleteConfirm = false
+                        },
+                    ) { Text(stringResource(R.string.settings_delete_after_backup_confirm)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteConfirm = false }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                },
             )
         }
 
