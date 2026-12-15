@@ -10,8 +10,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.sajjadhossan.superdrive.R
 import com.sajjadhossan.superdrive.auth.TelegramAuth
 import com.sajjadhossan.superdrive.backup.DriveRepository
+import com.sajjadhossan.superdrive.settings.SettingsStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,6 +53,11 @@ data class FileBrowserUiState(
     val media: List<DeviceMedia> = emptyList(),
     val mediaFilter: MediaKind? = null,
     val mediaLoading: Boolean = true,
+    val folderStats: Map<String, BackupStats> = emptyMap(),
+    val autoFolders: Set<String> = emptySet(),
+    val deleteFolders: Set<String> = emptySet(),
+    val busy: Boolean = false,
+    val message: String? = null,
     val error: String? = null,
 ) {
     val canGoUp: Boolean
@@ -63,6 +70,7 @@ class FileBrowserViewModel(
 ) : ViewModel() {
 
     private val prefs = context.getSharedPreferences("files_browser", Context.MODE_PRIVATE)
+    private val settings = SettingsStore.newInstance(context)
 
     private val _uiState = MutableStateFlow(FileBrowserUiState())
     val uiState: StateFlow<FileBrowserUiState> = _uiState.asStateFlow()
@@ -70,7 +78,14 @@ class FileBrowserViewModel(
     init {
         val granted = hasStorageAccess()
         val hidden = prefs.getBoolean(KEY_SHOW_HIDDEN, true)
-        _uiState.update { it.copy(storageGranted = granted, showHidden = hidden) }
+        _uiState.update {
+            it.copy(
+                storageGranted = granted,
+                showHidden = hidden,
+                autoFolders = settings.autoBackupFolders(),
+                deleteFolders = settings.deleteAfterBackupFolders(),
+            )
+        }
         if (granted) {
             open(Environment.getExternalStorageDirectory().absolutePath)
             loadOverview()
@@ -113,17 +128,26 @@ class FileBrowserViewModel(
                     val root = Environment.getExternalStorageDirectory()
                     var total = 0
                     val byKind = MediaKind.entries.associateWith { mutableListOf<DeviceMedia>() }
+                    val folderCounts = HashMap<String, IntArray>()
                     root.walkTopDown()
                         .onEnter { it == root || it.name != "Android" }
                         .forEach { file ->
                             if (!file.isFile || file.length() <= 0L) return@forEach
                             total++
+                            val backed = indexedPaths.contains(file.absolutePath)
+                            var parent = file.parentFile
+                            while (parent != null && parent.path.startsWith(root.path)) {
+                                val counts = folderCounts.getOrPut(parent.absolutePath) { IntArray(2) }
+                                counts[0]++
+                                if (backed) counts[1]++
+                                parent = parent.parentFile
+                            }
                             val kind = kindOf(file.name) ?: return@forEach
                             byKind.getValue(kind) += DeviceMedia(
                                 file = file,
                                 kind = kind,
                                 modifiedAt = file.lastModified(),
-                                backedUp = indexedPaths.contains(file.absolutePath),
+                                backedUp = backed,
                             )
                         }
                     val media = byKind.values
@@ -132,13 +156,21 @@ class FileBrowserViewModel(
                             list.take(MAX_MEDIA_PER_KIND)
                         }
                         .sortedByDescending { it.modifiedAt }
-                    BackupStats(totalFiles = total, backedUpFiles = indexedPaths.size) to media
+                    val folderStats = folderCounts.mapValues { (_, counts) ->
+                        BackupStats(totalFiles = counts[0], backedUpFiles = counts[1])
+                    }
+                    Triple(
+                        BackupStats(totalFiles = total, backedUpFiles = indexedPaths.size),
+                        media,
+                        folderStats,
+                    )
                 }.getOrNull()
             }
             _uiState.update {
                 it.copy(
                     stats = result?.first,
                     media = result?.second ?: emptyList(),
+                    folderStats = result?.third ?: emptyMap(),
                     mediaLoading = false,
                 )
             }
@@ -192,6 +224,121 @@ class FileBrowserViewModel(
 
     fun clearError() {
         _uiState.update { it.copy(error = null) }
+    }
+
+    fun clearMessage() {
+        _uiState.update { it.copy(message = null) }
+    }
+
+    fun toggleAutoFolder(path: String) {
+        val updated = _uiState.value.autoFolders.toMutableSet().apply {
+            if (!add(path)) remove(path)
+        }
+        settings.setAutoBackupFolders(updated)
+        _uiState.update { it.copy(autoFolders = updated) }
+    }
+
+    fun toggleDeleteFolder(path: String) {
+        val updated = _uiState.value.deleteFolders.toMutableSet().apply {
+            if (!add(path)) remove(path)
+        }
+        settings.setDeleteAfterBackupFolders(updated)
+        _uiState.update { it.copy(deleteFolders = updated) }
+    }
+
+    fun rename(target: File, newName: String) {
+        val clean = newName.trim()
+        if (clean.isEmpty() || clean.contains('/')) {
+            _uiState.update { it.copy(message = context.getString(R.string.files_rename_failed)) }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(busy = true) }
+            val error = withContext(Dispatchers.IO) {
+                val destination = File(target.parentFile, clean)
+                when {
+                    clean == target.name -> null
+                    destination.exists() -> context.getString(R.string.files_rename_failed)
+                    !target.renameTo(destination) -> context.getString(R.string.files_rename_failed)
+                    else -> {
+                        if (target.isDirectory) {
+                            val oldPath = target.absolutePath
+                            val newPath = destination.absolutePath
+                            val auto = settings.autoBackupFolders().toMutableSet()
+                            if (auto.remove(oldPath)) auto.add(newPath)
+                            settings.setAutoBackupFolders(auto)
+                            val delete = settings.deleteAfterBackupFolders().toMutableSet()
+                            if (delete.remove(oldPath)) delete.add(newPath)
+                            settings.setDeleteAfterBackupFolders(delete)
+                            if (oldPath in repository.folders()) {
+                                repository.removeFolder(oldPath)
+                                repository.addFolder(newPath)
+                            }
+                        }
+                        null
+                    }
+                }
+            }
+            _uiState.update {
+                it.copy(
+                    busy = false,
+                    message = error ?: context.getString(R.string.files_renamed),
+                    autoFolders = settings.autoBackupFolders(),
+                    deleteFolders = settings.deleteAfterBackupFolders(),
+                )
+            }
+            val oldPath = target.absolutePath
+            val newPath = File(target.parentFile, clean).absolutePath
+            val current = _uiState.value.currentPath
+            val reopen = when {
+                error != null -> current
+                current == oldPath -> newPath
+                current.startsWith(oldPath + File.separator) -> newPath + current.removePrefix(oldPath)
+                else -> current
+            }
+            open(reopen)
+            loadOverview()
+        }
+    }
+
+    fun delete(target: File) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(busy = true) }
+            val deleted = withContext(Dispatchers.IO) {
+                val success = if (target.isDirectory) target.deleteRecursively() else target.delete()
+                if (success) {
+                    val path = target.absolutePath
+                    val auto = settings.autoBackupFolders().toMutableSet()
+                    if (auto.remove(path)) settings.setAutoBackupFolders(auto)
+                    val delete = settings.deleteAfterBackupFolders().toMutableSet()
+                    if (delete.remove(path)) settings.setDeleteAfterBackupFolders(delete)
+                    if (path in repository.folders()) repository.removeFolder(path)
+                }
+                success
+            }
+            _uiState.update {
+                it.copy(
+                    busy = false,
+                    message = context.getString(
+                        if (deleted) R.string.files_deleted else R.string.files_delete_failed,
+                    ),
+                    autoFolders = settings.autoBackupFolders(),
+                    deleteFolders = settings.deleteAfterBackupFolders(),
+                )
+            }
+            val current = _uiState.value.currentPath
+            val deletedPath = target.absolutePath
+            val insideDeleted = current == deletedPath ||
+                current.startsWith(deletedPath + File.separator)
+            val reopen = if (deleted && insideDeleted) {
+                target.parentFile?.absolutePath
+                    ?: Environment.getExternalStorageDirectory().absolutePath
+            } else {
+                current
+            }
+            open(reopen)
+            loadOverview()
+        }
     }
 
     companion object {

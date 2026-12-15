@@ -1,8 +1,11 @@
 package com.sajjadhossan.superdrive.ui
 
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
 import android.media.MediaMetadataRetriever
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
@@ -73,4 +76,50 @@ fun rememberMediaThumbnail(file: File?, maxSize: Int = 320): ImageBitmap? {
         }
     }
     return state.value?.asImageBitmap()
+}
+
+/** Renders the first page of a PDF as a small preview; null while loading or when it cannot be read. */
+@Composable
+fun rememberPdfThumbnail(file: File?, maxWidth: Int = 480): ImageBitmap? {
+    val state = produceState<Bitmap?>(initialValue = null, key1 = file, key2 = maxWidth) {
+        if (file == null) return@produceState
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+                    PdfRenderer(descriptor).use { renderer ->
+                        if (renderer.pageCount == 0) return@use null
+                        renderer.openPage(0).use { page ->
+                            val width = minOf(maxWidth, page.width).coerceAtLeast(1)
+                            val height = (width.toFloat() * page.height / page.width)
+                                .toInt()
+                                .coerceAtLeast(1)
+                            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                            bitmap.eraseColor(Color.WHITE)
+                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            bitmap
+                        }
+                    }
+                }
+            }.getOrNull()
+        }
+    }
+    return state.value?.asImageBitmap()
+}
+
+/** Reads the beginning of a text-like file for a code preview; null while loading. */
+@Composable
+fun rememberTextPreview(file: File?, maxChars: Int = 400): String? {
+    val state = produceState<String?>(initialValue = null, key1 = file, key2 = maxChars) {
+        if (file == null) return@produceState
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                file.bufferedReader().use { reader ->
+                    val buffer = CharArray(maxChars)
+                    val read = reader.read(buffer)
+                    if (read <= 0) null else String(buffer, 0, read).trim()
+                }
+            }.getOrNull()
+        }
+    }
+    return state.value
 }

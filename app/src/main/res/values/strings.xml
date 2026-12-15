@@ -207,4 +207,14 @@
     <string name="settings_cleanup_confirm">Delete</string>
     <string name="settings_cleanup_done">%1$d files deleted</string>
     <string name="settings_cleanup_none">No folder has delete enabled</string>
+
+    <string name="files_folders">Folders</string>
+    <string name="files_files">Files</string>
+    <string name="files_count">%1$d files</string>
+    <string name="files_delete_folder_warning">"%1$s" and everything inside it will be deleted from your phone. This cannot be undone. Your Telegram backups are not affected.</string>
+    <string name="files_delete_file_warning">"%1$s" will be deleted from your phone. The Telegram backup stays and can be restored from the Backup screen.</string>
+    <string name="files_renamed">Renamed</string>
+    <string name="files_rename_failed">Could not rename</string>
+    <string name="files_deleted">Deleted</string>
+    <string name="files_delete_failed">Could not delete</string>
 </resources>

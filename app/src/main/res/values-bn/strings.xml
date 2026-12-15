@@ -207,4 +207,14 @@
     <string name="settings_cleanup_confirm">মুছে ফেলুন</string>
     <string name="settings_cleanup_done">%1$dটি ফাইল মুছে ফেলা হয়েছে</string>
     <string name="settings_cleanup_none">কোনো ফোল্ডারে মুছে ফেলার অপশন চালু নেই</string>
+
+    <string name="files_folders">ফোল্ডার</string>
+    <string name="files_files">ফাইল</string>
+    <string name="files_count">%1$dটি ফাইল</string>
+    <string name="files_delete_folder_warning">"%1$s" এবং এর ভিতরের সবকিছু ফোন থেকে মুছে যাবে। এটি ফেরানো যাবে না। টেলিগ্রাম ব্যাকআপ অক্ষত থাকবে।</string>
+    <string name="files_delete_file_warning">"%1$s" ফোন থেকে মুছে যাবে। টেলিগ্রাম ব্যাকআপ থেকে যাবে, ব্যাকআপ স্ক্রিন থেকে আবার রিস্টোর করা যাবে।</string>
+    <string name="files_renamed">নাম বদলানো হয়েছে</string>
+    <string name="files_rename_failed">নাম বদলানো যায়নি</string>
+    <string name="files_deleted">মুছে ফেলা হয়েছে</string>
+    <string name="files_delete_failed">মোছা যায়নি</string>
 </resources>
