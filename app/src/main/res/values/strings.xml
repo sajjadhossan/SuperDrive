@@ -175,4 +175,8 @@
     <string name="gallery_save">Save</string>
     <string name="gallery_cancel">Cancel</string>
     <string name="cd_more">More options</string>
+    <string name="home_summary_title">Backup summary</string>
+    <string name="home_summary_detail">%1$s backed up · %2$d files</string>
+    <string name="home_quick_backup">Backup now</string>
+    <string name="home_recent">Recent uploads</string>
 </resources>

@@ -175,4 +175,8 @@
     <string name="gallery_save">সেভ</string>
     <string name="gallery_cancel">বাতিল</string>
     <string name="cd_more">আরও অপশন</string>
+    <string name="home_summary_title">ব্যাকআপ সারসংক্ষেপ</string>
+    <string name="home_summary_detail">%1$s ব্যাকআপ হয়েছে · %2$dটি ফাইল</string>
+    <string name="home_quick_backup">এখনই ব্যাকআপ</string>
+    <string name="home_recent">সাম্প্রতিক আপলোড</string>
 </resources>

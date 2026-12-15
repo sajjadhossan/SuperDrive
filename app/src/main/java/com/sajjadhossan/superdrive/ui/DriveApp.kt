@@ -45,6 +45,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -59,11 +61,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sajjadhossan.superdrive.R
 import com.sajjadhossan.superdrive.auth.TelegramAuth
 import kotlinx.coroutines.Dispatchers
@@ -171,6 +175,7 @@ fun DriveApp(
             ) { current ->
                 when (current) {
                     DriveRoute.Home -> HomeContent(
+                        auth = auth,
                         accountName = accountName,
                         accountPhone = accountPhone,
                         accountPhoto = accountPhoto,
@@ -384,6 +389,7 @@ private fun DrawerItem(glyph: String, label: String, selected: Boolean, onClick:
 
 @Composable
 private fun HomeContent(
+    auth: TelegramAuth,
     accountName: String?,
     accountPhone: String?,
     accountPhoto: ByteArray?,
@@ -392,6 +398,10 @@ private fun HomeContent(
     onOpen: (DriveRoute) -> Unit,
     onOpenGallery: (MediaKind?) -> Unit,
 ) {
+    val context = LocalContext.current
+    val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.factory(context, auth))
+    val homeState by viewModel.uiState.collectAsState()
+    LaunchedEffect(Unit) { viewModel.refresh() }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -405,7 +415,20 @@ private fun HomeContent(
             isPremium = isPremium,
             onLogout = onLogout,
         )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
+        BackupSummaryCard(state = homeState)
+        Spacer(Modifier.height(16.dp))
+        QuickActions(
+            canBackup = homeState.lastFolder != null && homeState.storageGranted,
+            onBackupNow = { viewModel.startBackup() },
+            onOpenGallery = { onOpenGallery(null) },
+            onOpenFiles = { onOpen(DriveRoute.Files) },
+        )
+        if (homeState.recent.isNotEmpty()) {
+            Spacer(Modifier.height(16.dp))
+            RecentUploads(entries = homeState.recent, onOpen = { onOpenGallery(null) })
+        }
+        Spacer(Modifier.height(20.dp))
         FeatureTile(
             glyph = "🖼️",
             title = stringResource(R.string.home_gallery_title),
