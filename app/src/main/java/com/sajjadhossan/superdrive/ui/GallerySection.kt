@@ -314,10 +314,14 @@ private fun MediaCell(entry: IndexedFile, onClick: () -> Unit) {
                 .background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.Center,
         ) {
-            val thumbnail = entry.thumbnail
-            if (thumbnail != null) {
+            val localImage = remember(entry.folder, entry.relativePath) {
+                File(entry.folder, entry.relativePath)
+                    .takeIf { it.isFile && entry.kind() == MediaKind.Photo }
+            }
+            val preview: Any? = entry.thumbnail ?: localImage
+            if (preview != null) {
                 SubcomposeAsyncImage(
-                    model = thumbnail,
+                    model = preview,
                     contentDescription = fileName,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),

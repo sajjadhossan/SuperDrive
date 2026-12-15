@@ -114,7 +114,7 @@ class BackupIndex(context: Context) :
 
     fun entriesMissingThumbnail(): List<IndexedFile> =
         readableDatabase.rawQuery(
-            "SELECT * FROM $TABLE WHERE $COL_THUMBNAIL IS NULL AND $COL_MESSAGE_ID != 0",
+            "SELECT * FROM $TABLE WHERE $COL_THUMBNAIL IS NULL",
             null,
         ).use { cursor -> readAll(cursor) }
 

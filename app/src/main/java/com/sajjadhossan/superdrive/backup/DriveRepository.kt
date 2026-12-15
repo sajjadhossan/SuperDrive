@@ -158,7 +158,9 @@ class DriveRepository(
         val thumbnailInput = thumbnail?.let {
             val temp = File(context.cacheDir, "thumb_${System.currentTimeMillis()}.jpg")
             temp.writeBytes(it)
-            InputFileLocal(temp.absolutePath)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(it, 0, it.size, bounds)
+            InputFileLocal(temp.absolutePath) to Pair(bounds.outWidth, bounds.outHeight)
         }
         val progressJob = launch {
             client.allUpdates.collect { update ->
@@ -174,7 +176,9 @@ class DriveRepository(
                 inputMessageContent = InputMessageDocument(
                     document = InputDocument(
                         document = InputFileLocal(file.absolutePath),
-                        thumbnail = thumbnailInput?.let { InputThumbnail(it, 320, 320) },
+                        thumbnail = thumbnailInput?.let { (file, size) ->
+                            InputThumbnail(file, size.first.coerceAtLeast(1), size.second.coerceAtLeast(1))
+                        },
                         disableContentTypeDetection = false,
                     ),
                     caption = FormattedText(caption, emptyArray()),
@@ -308,29 +312,16 @@ class DriveRepository(
         var repaired = 0
         val missing = index.entriesMissingThumbnail()
         for (entry in missing) {
-            var bytes: ByteArray? = null
-            val message = client.getMessage(entry.chatId, entry.messageId).toResult().getOrNull()
-            if (message != null) {
-                val document = (message.content as? MessageDocument)?.document
-                bytes = loadThumbnailBytes(document?.thumbnail) ?: document?.minithumbnail?.data
-            }
-            if (bytes == null) {
-                val file = File(entry.folder, entry.relativePath)
-                if (file.exists()) {
-                    bytes = generateLocalThumbnail(file, entry.mime)
-                }
-            }
-            if (bytes != null) {
-                index.updateThumbnail(
-                    entry.folder,
-                    entry.relativePath,
-                    entry.size,
-                    entry.modifiedAt,
-                    entry.mime,
-                    bytes,
-                )
-                repaired++
-            }
+            val bytes = runCatching { thumbnailFor(entry) }.getOrNull() ?: continue
+            index.updateThumbnail(
+                entry.folder,
+                entry.relativePath,
+                entry.size,
+                entry.modifiedAt,
+                entry.mime.ifBlank { mimeTypeOf(File(entry.folder, entry.relativePath)) },
+                bytes,
+            )
+            repaired++
         }
         return repaired
     }
@@ -378,31 +369,33 @@ class DriveRepository(
     suspend fun backfillThumbnails(folderPath: String): Int {
         var filled = 0
         for (entry in index.filesInFolder(folderPath)) {
-            if (entry.thumbnail != null || entry.messageId == 0L) continue
-            var data: ByteArray? = null
-            val message = client.getMessage(entry.chatId, entry.messageId).toResult().getOrNull()
-            if (message != null) {
-                val document = (message.content as? MessageDocument)?.document
-                data = loadThumbnailBytes(document?.thumbnail) ?: document?.minithumbnail?.data
-            }
-            if (data == null) {
-                val file = File(entry.folder, entry.relativePath)
-                if (file.exists()) {
-                    data = generateLocalThumbnail(file, entry.mime)
-                }
-            }
-            if (data == null) continue
+            if (entry.thumbnail != null) continue
+            val filledBytes = runCatching { thumbnailFor(entry) }.getOrNull()
+            if (filledBytes == null) continue
             index.updateThumbnail(
                 folder = entry.folder,
                 relativePath = entry.relativePath,
                 size = entry.size,
                 modifiedAt = entry.modifiedAt,
-                mime = entry.mime,
-                thumbnail = data,
+                mime = entry.mime.ifBlank { mimeTypeOf(File(entry.folder, entry.relativePath)) },
+                thumbnail = filledBytes,
             )
             filled++
         }
         return filled
+    }
+
+    /** Local file first (fast and always right), then the Telegram document thumbnail. */
+    private suspend fun thumbnailFor(entry: IndexedFile): ByteArray? {
+        val file = File(entry.folder, entry.relativePath)
+        if (file.isFile) {
+            generateLocalThumbnail(file, entry.mime)?.let { return it }
+        }
+        if (entry.messageId == 0L) return null
+        val message = client.getMessage(entry.chatId, entry.messageId).toResult().getOrNull()
+            ?: return null
+        val document = (message.content as? MessageDocument)?.document
+        return loadThumbnailBytes(document?.thumbnail) ?: document?.minithumbnail?.data
     }
 
     /**
@@ -464,10 +457,11 @@ class DriveRepository(
      * Returns JPEG-encoded bytes or null if generation fails.
      */
     private fun generateLocalThumbnail(file: File, mime: String): ByteArray? {
+        val type = if (mime.contains('/')) mime else mimeTypeOf(file)
         return try {
             when {
-                mime.startsWith("image/") -> generateImageThumbnail(file)
-                mime.startsWith("video/") -> generateVideoThumbnail(file)
+                type.startsWith("image/") -> generateImageThumbnail(file)
+                type.startsWith("video/") -> generateVideoThumbnail(file)
                 else -> null
             }
         } catch (e: Exception) {
@@ -479,26 +473,43 @@ class DriveRepository(
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.absolutePath, options)
         var sampleSize = 1
-        while (options.outWidth / sampleSize > 512 || options.outHeight / sampleSize > 512) {
+        while (options.outWidth / sampleSize > MAX_THUMBNAIL_SIZE ||
+            options.outHeight / sampleSize > MAX_THUMBNAIL_SIZE
+        ) {
             sampleSize *= 2
         }
         val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sampleSize }
         val bitmap = BitmapFactory.decodeFile(file.absolutePath, decodeOptions) ?: return null
-        val output = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.JPEG, 85, output)
-        bitmap.recycle()
-        return output.toByteArray()
+        return encodeThumbnail(bitmap)
     }
 
     private fun generateVideoThumbnail(file: File): ByteArray? {
         return MediaMetadataRetriever().use { retriever ->
             retriever.setDataSource(file.absolutePath)
             val frame = retriever.getFrameAtTime(1_000_000, MediaMetadataRetriever.OPTION_CLOSEST) ?: return null
-            val output = ByteArrayOutputStream()
-            frame.compress(Bitmap.CompressFormat.JPEG, 85, output)
-            frame.recycle()
-            return@use output.toByteArray()
+            encodeThumbnail(frame)
         }
+    }
+
+    /** Scales down to at most [MAX_THUMBNAIL_SIZE] px and JPEG-encodes, so Telegram accepts it. */
+    private fun encodeThumbnail(bitmap: Bitmap): ByteArray {
+        val largest = maxOf(bitmap.width, bitmap.height)
+        val scaled = if (largest > MAX_THUMBNAIL_SIZE) {
+            val factor = MAX_THUMBNAIL_SIZE.toFloat() / largest
+            Bitmap.createScaledBitmap(
+                bitmap,
+                (bitmap.width * factor).toInt().coerceAtLeast(1),
+                (bitmap.height * factor).toInt().coerceAtLeast(1),
+                true,
+            )
+        } else {
+            bitmap
+        }
+        val output = ByteArrayOutputStream()
+        scaled.compress(Bitmap.CompressFormat.JPEG, 85, output)
+        if (scaled !== bitmap) scaled.recycle()
+        bitmap.recycle()
+        return output.toByteArray()
     }
 
     suspend fun ensureChannelForTitle(title: String): Long? {
@@ -560,6 +571,7 @@ class DriveRepository(
     }
 
     private companion object {
+        const val MAX_THUMBNAIL_SIZE = 320
         const val KEY_FOLDERS = "folders"
         const val SECURITY_CHANNEL_TITLE = "SuperDrive · Vault & Notes"
         val SECURITY_FILES = listOf("vault.dat", "notes.dat")
