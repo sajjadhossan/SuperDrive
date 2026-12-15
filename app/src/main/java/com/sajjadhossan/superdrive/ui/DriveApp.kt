@@ -424,11 +424,28 @@ private fun HomeContent(
             onOpenGallery = { onOpenGallery(null) },
             onOpenFiles = { onOpen(DriveRoute.Files) },
         )
+        if (!homeState.loading) {
+            Spacer(Modifier.height(12.dp))
+            StatusChips(state = homeState)
+        }
         if (homeState.recent.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
             RecentUploads(entries = homeState.recent, onOpen = { onOpenGallery(null) })
         }
+        if (!homeState.loading && homeState.backedUpFiles == 0) {
+            Spacer(Modifier.height(16.dp))
+            GetStartedCard()
+        }
         Spacer(Modifier.height(20.dp))
+        SectionHeader(stringResource(R.string.home_section_data))
+        Spacer(Modifier.height(10.dp))
+        FeatureTile(
+            glyph = "☁️",
+            title = stringResource(R.string.home_backup_title),
+            description = stringResource(R.string.home_backup_desc),
+            accent = MaterialTheme.colorScheme.primaryContainer,
+        ) { onOpen(DriveRoute.Backup) }
+        Spacer(Modifier.height(12.dp))
         FeatureTile(
             glyph = "🖼️",
             title = stringResource(R.string.home_gallery_title),
@@ -456,6 +473,38 @@ private fun HomeContent(
             description = stringResource(R.string.home_videos_desc),
             accent = MaterialTheme.colorScheme.secondaryContainer,
         ) { onOpenGallery(MediaKind.Video) }
+        Spacer(Modifier.height(18.dp))
+        SectionHeader(stringResource(R.string.home_section_security))
+        Spacer(Modifier.height(10.dp))
+        FeatureTile(
+            glyph = "🔐",
+            title = stringResource(R.string.home_vault_title),
+            description = stringResource(R.string.home_vault_desc),
+            accent = MaterialTheme.colorScheme.tertiaryContainer,
+        ) { onOpen(DriveRoute.Vault) }
+        Spacer(Modifier.height(12.dp))
+        FeatureTile(
+            glyph = "🗒️",
+            title = stringResource(R.string.home_notes_title),
+            description = stringResource(R.string.home_notes_desc),
+            accent = MaterialTheme.colorScheme.primaryContainer,
+        ) { onOpen(DriveRoute.Notes) }
+        Spacer(Modifier.height(12.dp))
+        FeatureTile(
+            glyph = "☁️",
+            title = stringResource(R.string.home_security_title),
+            description = stringResource(R.string.home_security_desc),
+            accent = MaterialTheme.colorScheme.secondaryContainer,
+        ) { onOpen(DriveRoute.Security) }
+        Spacer(Modifier.height(18.dp))
+        SectionHeader(stringResource(R.string.home_section_system))
+        Spacer(Modifier.height(10.dp))
+        FeatureTile(
+            glyph = "⚙️",
+            title = stringResource(R.string.home_settings_title),
+            description = stringResource(R.string.home_settings_desc),
+            accent = MaterialTheme.colorScheme.primaryContainer,
+        ) { onOpen(DriveRoute.Settings) }
         Spacer(Modifier.height(16.dp))
     }
 }

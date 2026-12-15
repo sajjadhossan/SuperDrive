@@ -179,4 +179,17 @@
     <string name="home_summary_detail">%1$s ব্যাকআপ হয়েছে · %2$dটি ফাইল</string>
     <string name="home_quick_backup">এখনই ব্যাকআপ</string>
     <string name="home_recent">সাম্প্রতিক আপলোড</string>
+    <string name="home_section_data">আপনার ডেটা</string>
+    <string name="home_section_security">নিরাপত্তা</string>
+    <string name="home_section_system">সিস্টেম</string>
+    <string name="home_chip_auto_on">অটো ব্যাকআপ চালু</string>
+    <string name="home_chip_auto_off">অটো ব্যাকআপ বন্ধ</string>
+    <string name="home_chip_wifi_on">শুধু Wi-Fi</string>
+    <string name="home_chip_wifi_off">যেকোনো নেটওয়ার্ক</string>
+    <string name="home_chip_last">সর্বশেষ: %1$s</string>
+    <string name="home_chip_never">এখনো ব্যাকআপ নেই</string>
+    <string name="home_get_started_title">শুরু করুন</string>
+    <string name="home_get_started_step1">ব্যাকআপ স্ক্রিনে গিয়ে ফোল্ডার বাছুন</string>
+    <string name="home_get_started_step2">এখনই ব্যাকআপ চাপুন</string>
+    <string name="home_get_started_step3">গ্যালারিতে ফলাফল দেখুন</string>
 </resources>

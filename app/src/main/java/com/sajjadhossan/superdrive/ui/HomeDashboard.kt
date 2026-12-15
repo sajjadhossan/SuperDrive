@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Environment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,10 +18,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -46,6 +49,7 @@ import com.sajjadhossan.superdrive.backup.BackupEngine
 import com.sajjadhossan.superdrive.backup.DriveRepository
 import com.sajjadhossan.superdrive.backup.IndexedFile
 import com.sajjadhossan.superdrive.backup.UploadService
+import com.sajjadhossan.superdrive.settings.SettingsStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,6 +58,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.DateFormat
+import java.util.Date
 import java.util.Locale
 
 data class HomeUiState(
@@ -64,6 +70,9 @@ data class HomeUiState(
     val recent: List<IndexedFile> = emptyList(),
     val lastFolder: String? = null,
     val storageGranted: Boolean = false,
+    val autoBackup: Boolean = false,
+    val wifiOnly: Boolean = false,
+    val lastBackupAt: Long? = null,
 ) {
     val percent: Int
         get() = if (totalFiles <= 0) 0 else (backedUpFiles * 100 / totalFiles).coerceIn(0, 100)
@@ -109,6 +118,7 @@ class HomeViewModel(
                 }.getOrNull()
             } ?: return@launch
             val (indexed, total, granted) = result
+            val settings = SettingsStore.newInstance(context)
             _uiState.update {
                 it.copy(
                     loading = false,
@@ -119,6 +129,9 @@ class HomeViewModel(
                     lastFolder = indexed.maxByOrNull { entry -> entry.uploadedAt }?.folder
                         ?: repository.folders().firstOrNull(),
                     storageGranted = granted,
+                    autoBackup = settings.autoBackupEnabled(),
+                    wifiOnly = settings.backupWifiOnly(),
+                    lastBackupAt = indexed.maxOfOrNull { entry -> entry.uploadedAt },
                 )
             }
         }
@@ -298,6 +311,94 @@ fun RecentUploads(entries: List<IndexedFile>, onOpen: () -> Unit) {
         }
     }
 }
+
+@Composable
+fun StatusChips(state: HomeUiState) {
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        StatusChip(
+            glyph = if (state.autoBackup) "⚡" else "⏸️",
+            label = stringResource(
+                if (state.autoBackup) R.string.home_chip_auto_on else R.string.home_chip_auto_off,
+            ),
+        )
+        StatusChip(
+            glyph = "📶",
+            label = stringResource(
+                if (state.wifiOnly) R.string.home_chip_wifi_on else R.string.home_chip_wifi_off,
+            ),
+        )
+        StatusChip(
+            glyph = "🕒",
+            label = state.lastBackupAt?.let { time ->
+                stringResource(R.string.home_chip_last, formatDateTime(time))
+            } ?: stringResource(R.string.home_chip_never),
+        )
+    }
+}
+
+@Composable
+private fun StatusChip(glyph: String, label: String) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(glyph, fontSize = 12.sp)
+            Spacer(Modifier.width(4.dp))
+            Text(label, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+fun GetStartedCard() {
+    ElevatedCard(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                stringResource(R.string.home_get_started_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(8.dp))
+            listOf(
+                R.string.home_get_started_step1,
+                R.string.home_get_started_step2,
+                R.string.home_get_started_step3,
+            ).forEachIndexed { index, step ->
+                Row(Modifier.padding(vertical = 3.dp)) {
+                    Text(
+                        "${index + 1}.",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(step), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SectionHeader(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 6.dp),
+    )
+}
+
+private fun formatDateTime(time: Long): String =
+    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(time))
 
 private val IMAGE_REGEX = Regex(".*\\.(jpg|jpeg|png|webp|gif|heic|heif|bmp)$", RegexOption.IGNORE_CASE)
 

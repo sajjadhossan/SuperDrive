@@ -179,4 +179,17 @@
     <string name="home_summary_detail">%1$s backed up · %2$d files</string>
     <string name="home_quick_backup">Backup now</string>
     <string name="home_recent">Recent uploads</string>
+    <string name="home_section_data">Your data</string>
+    <string name="home_section_security">Security</string>
+    <string name="home_section_system">System</string>
+    <string name="home_chip_auto_on">Auto backup on</string>
+    <string name="home_chip_auto_off">Auto backup off</string>
+    <string name="home_chip_wifi_on">Wi-Fi only</string>
+    <string name="home_chip_wifi_off">Any network</string>
+    <string name="home_chip_last">Last: %1$s</string>
+    <string name="home_chip_never">No backup yet</string>
+    <string name="home_get_started_title">Get started</string>
+    <string name="home_get_started_step1">Open Backup and pick a folder</string>
+    <string name="home_get_started_step2">Tap Backup now</string>
+    <string name="home_get_started_step3">See the result in Gallery</string>
 </resources>
