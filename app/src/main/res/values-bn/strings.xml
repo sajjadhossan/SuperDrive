@@ -194,4 +194,7 @@
     <string name="home_get_started_step3">গ্যালারিতে ফলাফল দেখুন</string>
     <string name="retry">আবার চেষ্টা করুন</string>
     <string name="cd_refresh">রিফ্রেশ</string>
+    <string name="home_backup_started">ব্যাকআপ শুরু হয়েছে</string>
+    <string name="cd_backed_up">ব্যাকআপ হয়েছে</string>
+    <string name="cd_not_backed_up">ব্যাকআপ হয়নি</string>
 </resources>

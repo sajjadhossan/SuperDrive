@@ -56,6 +56,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -75,6 +76,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sajjadhossan.superdrive.R
 import com.sajjadhossan.superdrive.auth.TelegramAuth
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private enum class DriveRoute { Home, Backup, Gallery, Files, Vault, Notes, Security, Settings }
@@ -192,6 +194,7 @@ fun DriveApp(
                             galleryFilter = filter
                             routeIndex = DriveRoute.Gallery.ordinal
                         },
+                        snackbarHostState = snackbarHostState,
                     )
                     DriveRoute.Backup -> FeatureScreen {
                         BackupSection(auth = auth)
@@ -420,8 +423,10 @@ private fun HomeContent(
     onLogout: () -> Unit,
     onOpen: (DriveRoute) -> Unit,
     onOpenGallery: (MediaKind?) -> Unit,
+    snackbarHostState: SnackbarHostState,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val viewModel: HomeViewModel = viewModel(factory = HomeViewModel.factory(context, auth))
     val homeState by viewModel.uiState.collectAsState()
     LaunchedEffect(Unit) { viewModel.refresh() }
@@ -443,7 +448,13 @@ private fun HomeContent(
         Spacer(Modifier.height(16.dp))
         QuickActions(
             canBackup = homeState.lastFolder != null && homeState.storageGranted,
-            onBackupNow = { viewModel.startBackup() },
+            onBackupNow = {
+                if (viewModel.startBackup()) {
+                    scope.launch {
+                        snackbarHostState.showSnackbar(context.getString(R.string.home_backup_started))
+                    }
+                }
+            },
             onOpenGallery = { onOpenGallery(null) },
             onOpenFiles = { onOpen(DriveRoute.Files) },
         )

@@ -2,9 +2,13 @@ package com.sajjadhossan.superdrive.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -71,6 +75,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sajjadhossan.superdrive.R
@@ -131,6 +136,7 @@ fun GallerySection(
             .filter { filter == null || it.kind() == filter }
             .sortedByDescending { it.modifiedAt }
     }
+    val grouped = remember(filtered) { filtered.groupBy { it.folder } }
 
     LaunchedEffect(state.openedPath) {
         val path = state.openedPath ?: return@LaunchedEffect
@@ -217,59 +223,66 @@ fun GallerySection(
             }
         }
         Spacer(Modifier.height(12.dp))
-        when {
-            state.loading -> ShimmerGrid()
-            filtered.isEmpty() -> EmptyState(
-                iconRes = R.drawable.ic_photo_library,
-                message = stringResource(R.string.gallery_empty),
-            )
-            else -> PullToRefreshBox(
-                isRefreshing = state.refreshing,
-                onRefresh = viewModel::refresh,
-                modifier = Modifier.fillMaxWidth().height(360.dp),
-            ) {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(columns),
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+        val contentKey = when {
+            state.loading -> 0
+            filtered.isEmpty() -> 1
+            else -> 2
+        }
+        Crossfade(targetState = contentKey, label = "gallery-content") { content ->
+            when (content) {
+                0 -> ShimmerGrid()
+                1 -> EmptyState(
+                    iconRes = R.drawable.ic_photo_library,
+                    message = stringResource(R.string.gallery_empty),
+                )
+                else -> PullToRefreshBox(
+                    isRefreshing = state.refreshing,
+                    onRefresh = viewModel::refresh,
+                    modifier = Modifier.fillMaxWidth().height(360.dp),
                 ) {
-                    filtered.groupBy { it.folder }.forEach { (folder, entries) ->
-                        item(span = { GridItemSpan(maxLineSpan) }, key = "folder:$folder") {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    painterResource(R.drawable.ic_folder),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    File(folder).name.ifEmpty { folder },
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Text(
-                                    stringResource(R.string.gallery_folder_items, entries.size),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(columns),
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        grouped.forEach { (folder, entries) ->
+                            item(span = { GridItemSpan(maxLineSpan) }, key = "folder:$folder") {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        painterResource(R.drawable.ic_folder),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        File(folder).name.ifEmpty { folder },
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        stringResource(R.string.gallery_folder_items, entries.size),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            items(entries, key = { "${it.folder}|${it.relativePath}|${it.modifiedAt}" }) { entry ->
+                                MediaCell(
+                                    entry = entry,
+                                    columns = columns,
+                                    onClick = { viewModel.downloadAndOpen(entry) },
+                                    onRename = { renameTarget = entry },
+                                    onDelete = { deleteTarget = entry },
                                 )
                             }
-                        }
-                        items(entries, key = { "${it.folder}|${it.relativePath}|${it.modifiedAt}" }) { entry ->
-                            MediaCell(
-                                entry = entry,
-                                columns = columns,
-                                onClick = { viewModel.downloadAndOpen(entry) },
-                                onRename = { renameTarget = entry },
-                                onDelete = { deleteTarget = entry },
-                            )
                         }
                     }
                 }
@@ -279,12 +292,13 @@ fun GallerySection(
             Spacer(Modifier.height(12.dp))
             Text(
                 File(entry.relativePath).name,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            val downloadProgress by animateFloatAsState(state.progress, label = "download-progress")
             LinearProgressIndicator(
-                progress = { state.progress },
+                progress = { downloadProgress },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -432,6 +446,8 @@ private fun MediaCell(
     onDelete: () -> Unit,
 ) {
     val fileName = File(entry.relativePath).name
+    val context = LocalContext.current
+    val interaction = remember { MutableInteractionSource() }
     val previewHeight = when (columns) {
         1 -> 180.dp
         2 -> 120.dp
@@ -441,7 +457,12 @@ private fun MediaCell(
         modifier = Modifier
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(onClick = onClick)
+            .pressScale(interaction)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                onClick = onClick,
+            )
             .padding(10.dp),
     ) {
         Box(
@@ -457,9 +478,12 @@ private fun MediaCell(
                     .takeIf { it.isFile && entry.kind() == MediaKind.Photo }
             }
             val preview: Any? = entry.thumbnail ?: localImage
-            if (preview != null) {
+            val request = remember(preview) {
+                preview?.let { ImageRequest.Builder(context).data(it).crossfade(true).build() }
+            }
+            if (request != null) {
                 SubcomposeAsyncImage(
-                    model = preview,
+                    model = request,
                     contentDescription = fileName,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),

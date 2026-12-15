@@ -194,4 +194,7 @@
     <string name="home_get_started_step3">See the result in Gallery</string>
     <string name="retry">Retry</string>
     <string name="cd_refresh">Refresh</string>
+    <string name="home_backup_started">Backup started</string>
+    <string name="cd_backed_up">Backed up</string>
+    <string name="cd_not_backed_up">Not backed up</string>
 </resources>

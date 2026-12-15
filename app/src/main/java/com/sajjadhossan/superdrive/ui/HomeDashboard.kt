@@ -5,6 +5,7 @@ import android.os.Environment
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -29,12 +30,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +49,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
 import com.sajjadhossan.superdrive.R
 import com.sajjadhossan.superdrive.auth.TelegramAuth
 import com.sajjadhossan.superdrive.backup.BackupEngine
@@ -140,11 +144,12 @@ class HomeViewModel(
         }
     }
 
-    fun startBackup() {
-        val folder = _uiState.value.lastFolder ?: return
-        if (!_uiState.value.storageGranted || BackupEngine.isRunning) return
+    fun startBackup(): Boolean {
+        val folder = _uiState.value.lastFolder ?: return false
+        if (!_uiState.value.storageGranted || BackupEngine.isRunning) return false
         BackupEngine.start(repository, folder)
         UploadService.start(context, folder)
+        return true
     }
 
     companion object {
@@ -162,6 +167,10 @@ class HomeViewModel(
 
 @Composable
 fun BackupSummaryCard(state: HomeUiState) {
+    val progress by animateFloatAsState(
+        if (state.loading) 0f else state.percent / 100f,
+        label = "summary-progress",
+    )
     ElevatedCard(shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -176,7 +185,7 @@ fun BackupSummaryCard(state: HomeUiState) {
                 } else {
                     Text(
                         "${state.percent}%",
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -184,7 +193,7 @@ fun BackupSummaryCard(state: HomeUiState) {
             }
             Spacer(Modifier.height(10.dp))
             LinearProgressIndicator(
-                progress = { if (state.loading) 0f else state.percent / 100f },
+                progress = { progress },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(10.dp)
@@ -289,6 +298,7 @@ private fun QuickAction(
 
 @Composable
 fun RecentUploads(entries: List<IndexedFile>, onOpen: () -> Unit) {
+    val context = LocalContext.current
     Column(Modifier.fillMaxWidth()) {
         Text(
             stringResource(R.string.home_recent),
@@ -303,6 +313,9 @@ fun RecentUploads(entries: List<IndexedFile>, onOpen: () -> Unit) {
                         .takeIf { it.isFile && it.name.matches(IMAGE_REGEX) }
                 }
                 val model: Any? = entry.thumbnail ?: localImage
+                val request = remember(model) {
+                    model?.let { ImageRequest.Builder(context).data(it).crossfade(true).build() }
+                }
                 Box(
                     modifier = Modifier
                         .size(72.dp)
@@ -310,9 +323,9 @@ fun RecentUploads(entries: List<IndexedFile>, onOpen: () -> Unit) {
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                         .clickable(onClick = onOpen),
                 ) {
-                    if (model != null) {
+                    if (request != null) {
                         SubcomposeAsyncImage(
-                            model = model,
+                            model = request,
                             contentDescription = File(entry.relativePath).name,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),

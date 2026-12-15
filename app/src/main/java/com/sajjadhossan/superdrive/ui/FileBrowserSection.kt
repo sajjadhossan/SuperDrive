@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -42,7 +43,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -116,6 +116,7 @@ fun FileBrowserSection(
         }
 
         state.stats?.let { stats ->
+            val statsProgress by animateFloatAsState(stats.percent / 100f, label = "stats-progress")
             ElevatedCard(
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.fillMaxWidth(),
@@ -130,14 +131,14 @@ fun FileBrowserSection(
                         )
                         Text(
                             "${stats.percent}%",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
                     Spacer(Modifier.height(8.dp))
                     LinearProgressIndicator(
-                        progress = { stats.percent / 100f },
+                        progress = { statsProgress },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(8.dp)
@@ -225,6 +226,9 @@ fun FileBrowserSection(
         }
         Spacer(Modifier.height(8.dp))
 
+        val directories = remember(state.entries) { state.entries.filter { it.isDirectory } }
+        val files = remember(state.entries) { state.entries.filterNot { it.isDirectory } }
+
         when {
             state.loading -> ShimmerList(rows = 5, avatar = false)
             state.entries.isEmpty() -> EmptyState(
@@ -235,7 +239,7 @@ fun FileBrowserSection(
                 if (maxWidth >= 600.dp) {
                     Row {
                         Column(Modifier.width(260.dp)) {
-                            state.entries.filter { it.isDirectory }.forEach { entry ->
+                            directories.forEach { entry ->
                                 FileRow(
                                     entry = entry,
                                     onClick = { viewModel.open(entry.file.absolutePath) },
@@ -243,7 +247,7 @@ fun FileBrowserSection(
                             }
                         }
                         Column(Modifier.weight(1f)) {
-                            state.entries.filterNot { it.isDirectory }.forEach { entry ->
+                            files.forEach { entry ->
                                 FileRow(
                                     entry = entry,
                                     onClick = { openError = openFile(context, entry.file) },
@@ -348,13 +352,14 @@ private fun FileRow(entry: BrowserEntry, onClick: () -> Unit) {
                 stringResource(R.string.files_folder)
             } else {
                 formatSize(entry.size) + " · " +
-                    DateFormat.getDateInstance(DateFormat.SHORT).format(Date(entry.modifiedAt))
+                    shortDate.format(Date(entry.modifiedAt))
             }
             Text(
                 detail,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -398,7 +403,9 @@ private fun DevicePictureCell(picture: DevicePicture, onClick: () -> Unit) {
                 painter = painterResource(
                     if (picture.backedUp) R.drawable.ic_check_circle else R.drawable.ic_unchecked,
                 ),
-                contentDescription = null,
+                contentDescription = stringResource(
+                    if (picture.backedUp) R.string.cd_backed_up else R.string.cd_not_backed_up,
+                ),
                 tint = if (picture.backedUp) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(14.dp),
@@ -428,3 +435,5 @@ private fun formatSize(bytes: Long): String {
     }
     return String.format(java.util.Locale.US, "%.1f %s", value, units[unit])
 }
+
+private val shortDate: DateFormat = DateFormat.getDateInstance(DateFormat.SHORT)
