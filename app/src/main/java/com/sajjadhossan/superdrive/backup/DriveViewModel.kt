@@ -41,6 +41,7 @@ data class DriveUiState(
     val storageGranted: Boolean = false,
     val folders: List<String> = emptyList(),
     val autoFolders: Set<String> = emptySet(),
+    val deleteFolders: Set<String> = emptySet(),
     val backup: BackupState = BackupState.Idle,
     val isRunning: Boolean = false,
 )
@@ -73,6 +74,7 @@ class DriveViewModel(
                 storageGranted = repository.hasStorageAccess(),
                 folders = repository.folders(),
                 autoFolders = SettingsStore.newInstance(appContext).autoBackupFolders(),
+                deleteFolders = SettingsStore.newInstance(appContext).deleteAfterBackupFolders(),
             )
         }
     }
@@ -83,6 +85,14 @@ class DriveViewModel(
         if (!current.add(path)) current.remove(path)
         settings.setAutoBackupFolders(current)
         _uiState.update { it.copy(autoFolders = current) }
+    }
+
+    fun toggleDeleteFolder(path: String) {
+        val settings = SettingsStore.newInstance(appContext)
+        val current = settings.deleteAfterBackupFolders().toMutableSet()
+        if (!current.add(path)) current.remove(path)
+        settings.setDeleteAfterBackupFolders(current)
+        _uiState.update { it.copy(deleteFolders = current) }
     }
 
     fun addFolder(path: String) {
@@ -102,7 +112,7 @@ class DriveViewModel(
         BackupEngine.start(
             repository,
             folder,
-            SettingsStore.newInstance(appContext).deleteAfterBackup(),
+            folder in SettingsStore.newInstance(appContext).deleteAfterBackupFolders(),
         )
         UploadService.start(appContext, folder)
     }

@@ -17,7 +17,7 @@ class SettingsStore(private val prefs: SharedPreferences) {
         const val KEY_AUTO_BACKUP_ENABLED = "auto_backup_enabled"
         const val KEY_AUTO_BACKUP_INTERVAL_MINUTES = "auto_backup_interval_minutes"
         const val KEY_AUTO_BACKUP_FOLDERS = "auto_backup_folders"
-        const val KEY_DELETE_AFTER_BACKUP = "delete_after_backup"
+        const val KEY_DELETE_FOLDERS = "delete_after_backup_folders"
         const val KEY_UI_LANGUAGE = "ui_language"
         const val KEY_UI_THEME = "ui_theme"
 
@@ -48,8 +48,11 @@ class SettingsStore(private val prefs: SharedPreferences) {
     fun setAutoBackupFolders(value: Set<String>) =
         prefs.edit().putStringSet(KEY_AUTO_BACKUP_FOLDERS, value).apply()
 
-    fun deleteAfterBackup(): Boolean = prefs.getBoolean(KEY_DELETE_AFTER_BACKUP, false)
-    fun setDeleteAfterBackup(value: Boolean) = prefs.edit().putBoolean(KEY_DELETE_AFTER_BACKUP, value).apply()
+    /** Folders whose local files are deleted once they are backed up. */
+    fun deleteAfterBackupFolders(): Set<String> =
+        prefs.getStringSet(KEY_DELETE_FOLDERS, emptySet()).orEmpty().toSet()
+    fun setDeleteAfterBackupFolders(value: Set<String>) =
+        prefs.edit().putStringSet(KEY_DELETE_FOLDERS, value).apply()
 
     fun uiLanguage(): String = prefs.getString(KEY_UI_LANGUAGE, "bn").orEmpty()
     fun setUiLanguage(value: String) = prefs.edit().putString(KEY_UI_LANGUAGE, value).apply()

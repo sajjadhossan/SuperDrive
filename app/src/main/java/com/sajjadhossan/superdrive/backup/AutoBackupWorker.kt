@@ -44,7 +44,7 @@ class AutoBackupWorker(
         // Automatic backups upload each selected folder once, in order.
         for (folder in folders) {
             if (BackupEngine.isRunning) return Result.success()
-            BackupEngine.start(repository, folder, settings.deleteAfterBackup())
+            BackupEngine.start(repository, folder, folder in settings.deleteAfterBackupFolders())
             UploadService.start(applicationContext, folder)
             // Wait until this folder's backup finishes (idle) before the next.
             var idle = false

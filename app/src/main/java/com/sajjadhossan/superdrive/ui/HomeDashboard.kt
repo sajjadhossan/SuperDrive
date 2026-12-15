@@ -147,7 +147,11 @@ class HomeViewModel(
     fun startBackup(): Boolean {
         val folder = _uiState.value.lastFolder ?: return false
         if (!_uiState.value.storageGranted || BackupEngine.isRunning) return false
-        BackupEngine.start(repository, folder, SettingsStore.newInstance(context).deleteAfterBackup())
+        BackupEngine.start(
+            repository,
+            folder,
+            folder in SettingsStore.newInstance(context).deleteAfterBackupFolders(),
+        )
         UploadService.start(context, folder)
         return true
     }

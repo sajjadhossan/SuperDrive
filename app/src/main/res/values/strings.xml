@@ -199,9 +199,12 @@
     <string name="cd_not_backed_up">Not backed up</string>
     <string name="cancel">Cancel</string>
     <string name="backup_auto">Auto</string>
-    <string name="settings_delete_after_backup">Delete after backup</string>
-    <string name="settings_delete_after_backup_desc">Free phone space once files are safely in Telegram</string>
-    <string name="settings_delete_after_backup_title">Delete files after backup?</string>
-    <string name="settings_delete_after_backup_warning">Files are deleted from this phone only after they are uploaded and indexed. They stay in your Telegram channel and can be restored from the Backup screen.</string>
-    <string name="settings_delete_after_backup_confirm">Delete after backup</string>
+    <string name="backup_delete">Delete</string>
+    <string name="settings_cleanup">Delete backed-up files</string>
+    <string name="settings_cleanup_running">Deleting…</string>
+    <string name="settings_cleanup_title">Delete backed-up files?</string>
+    <string name="settings_cleanup_warning">Local copies of files already in Telegram are deleted in folders with delete enabled. They stay in the Telegram channel and can be restored from the Backup screen.</string>
+    <string name="settings_cleanup_confirm">Delete</string>
+    <string name="settings_cleanup_done">%1$d files deleted</string>
+    <string name="settings_cleanup_none">No folder has delete enabled</string>
 </resources>

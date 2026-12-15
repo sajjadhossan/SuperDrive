@@ -42,7 +42,7 @@ fun SettingsSection(
     ),
 ) {
     val state by viewModel.uiState.collectAsState()
-    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showCleanupConfirm by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SettingsGroup(title = stringResource(R.string.settings_general)) {
@@ -68,15 +68,6 @@ fun SettingsSection(
                 onCheckedChange = viewModel::setChargingOnly,
             )
             SettingSwitch(
-                title = stringResource(R.string.settings_delete_after_backup),
-                description = stringResource(R.string.settings_delete_after_backup_desc),
-                checked = state.deleteAfterBackup,
-                onCheckedChange = { enabled ->
-                    if (enabled) showDeleteConfirm = true
-                    else viewModel.setDeleteAfterBackup(false)
-                },
-            )
-            SettingSwitch(
                 title = stringResource(R.string.settings_auto_backup),
                 description = stringResource(R.string.settings_auto_backup_desc),
                 checked = state.autoBackupEnabled,
@@ -97,6 +88,25 @@ fun SettingsSection(
                             label = { Text(formatInterval(minutes)) },
                         )
                     }
+                }
+                OutlinedButton(
+                    onClick = { showCleanupConfirm = true },
+                    enabled = !state.cleaningUp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(
+                            if (state.cleaningUp) R.string.settings_cleanup_running
+                            else R.string.settings_cleanup,
+                        ),
+                    )
+                }
+                state.message?.let { message ->
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
                 }
             }
         }
@@ -139,21 +149,21 @@ fun SettingsSection(
             )
         }
 
-        if (showDeleteConfirm) {
+        if (showCleanupConfirm) {
             AlertDialog(
-                onDismissRequest = { showDeleteConfirm = false },
-                title = { Text(stringResource(R.string.settings_delete_after_backup_title)) },
-                text = { Text(stringResource(R.string.settings_delete_after_backup_warning)) },
+                onDismissRequest = { showCleanupConfirm = false },
+                title = { Text(stringResource(R.string.settings_cleanup_title)) },
+                text = { Text(stringResource(R.string.settings_cleanup_warning)) },
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            viewModel.setDeleteAfterBackup(true)
-                            showDeleteConfirm = false
+                            viewModel.deleteBackedUpFiles()
+                            showCleanupConfirm = false
                         },
-                    ) { Text(stringResource(R.string.settings_delete_after_backup_confirm)) }
+                    ) { Text(stringResource(R.string.settings_cleanup_confirm)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showDeleteConfirm = false }) {
+                    TextButton(onClick = { showCleanupConfirm = false }) {
                         Text(stringResource(R.string.cancel))
                     }
                 },

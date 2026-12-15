@@ -199,9 +199,12 @@
     <string name="cd_not_backed_up">ব্যাকআপ হয়নি</string>
     <string name="cancel">বাতিল</string>
     <string name="backup_auto">অটো</string>
-    <string name="settings_delete_after_backup">ব্যাকআপের পর ফাইল মুছুন</string>
-    <string name="settings_delete_after_backup_desc">ফাইল নিরাপদে টেলিগ্রামে গেলে ফোনের জায়গা খালি করুন</string>
-    <string name="settings_delete_after_backup_title">ব্যাকআপের পর ফাইল মুছবেন?</string>
-    <string name="settings_delete_after_backup_warning">ফাইল আপলোড ও ইনডেক্স হওয়ার পরই কেবল এই ফোন থেকে মুছে যাবে। এগুলো আপনার টেলিগ্রাম চ্যানেলে থাকবে এবং ব্যাকআপ স্ক্রিন থেকে ফিরিয়ে আনা যাবে।</string>
-    <string name="settings_delete_after_backup_confirm">মুছে ফেলুন</string>
+    <string name="backup_delete">মুছুন</string>
+    <string name="settings_cleanup">ব্যাকআপ হওয়া ফাইল মুছুন</string>
+    <string name="settings_cleanup_running">মুছে ফেলা হচ্ছে…</string>
+    <string name="settings_cleanup_title">ব্যাকআপ হওয়া ফাইল মুছবেন?</string>
+    <string name="settings_cleanup_warning">যেসব ফোল্ডারে মুছে ফেলার অপশন চালু আছে, সেগুলোর যেসব ফাইল ইতিমধ্যে টেলিগ্রামে আছে তাদের লোকাল কপি মুছে যাবে। ফাইলগুলো টেলিগ্রাম চ্যানেলে থাকবে এবং ব্যাকআপ স্ক্রিন থেকে আবার ফিরিয়ে আনা যাবে।</string>
+    <string name="settings_cleanup_confirm">মুছে ফেলুন</string>
+    <string name="settings_cleanup_done">%1$dটি ফাইল মুছে ফেলা হয়েছে</string>
+    <string name="settings_cleanup_none">কোনো ফোল্ডারে মুছে ফেলার অপশন চালু নেই</string>
 </resources>

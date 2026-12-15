@@ -29,7 +29,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -126,11 +126,13 @@ fun BackupSection(auth: TelegramAuth) {
             FolderList(
                 folders = state.folders,
                 autoFolders = state.autoFolders,
+                deleteFolders = state.deleteFolders,
                 enabled = !state.isRunning,
                 isPreset = viewModel::isPreset,
                 onBackup = viewModel::startBackup,
                 onRemove = viewModel::removeFolder,
                 onToggleAuto = viewModel::toggleAutoFolder,
+                onToggleDelete = viewModel::toggleDeleteFolder,
                 onAdd = viewModel::addFolder,
             )
             Spacer(Modifier.height(12.dp))
@@ -172,11 +174,13 @@ private fun StoragePermissionCard(onGrant: () -> Unit) {
 private fun FolderList(
     folders: List<String>,
     autoFolders: Set<String>,
+    deleteFolders: Set<String>,
     enabled: Boolean,
     isPreset: (String) -> Boolean,
     onBackup: (String) -> Unit,
     onRemove: (String) -> Unit,
     onToggleAuto: (String) -> Unit,
+    onToggleDelete: (String) -> Unit,
     onAdd: (String) -> Unit,
 ) {
     var showDialog by remember { mutableStateOf(false) }
@@ -187,9 +191,11 @@ private fun FolderList(
                 enabled = enabled,
                 removable = !isPreset(folder),
                 autoEnabled = autoFolders.contains(folder),
+                deleteEnabled = deleteFolders.contains(folder),
                 onBackup = { onBackup(folder) },
                 onRemove = { onRemove(folder) },
                 onToggleAuto = { onToggleAuto(folder) },
+                onToggleDelete = { onToggleDelete(folder) },
             )
         }
         if (folders.isEmpty()) {
@@ -227,9 +233,11 @@ private fun FolderRow(
     enabled: Boolean,
     removable: Boolean,
     autoEnabled: Boolean,
+    deleteEnabled: Boolean,
     onBackup: () -> Unit,
     onRemove: () -> Unit,
     onToggleAuto: () -> Unit,
+    onToggleDelete: () -> Unit,
 ) {
     val name = remember(path) { File(path).name }
     Surface(
@@ -269,19 +277,21 @@ private fun FolderRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Checkbox(
-                    checked = autoEnabled,
-                    onCheckedChange = { onToggleAuto() },
-                    enabled = enabled,
-                )
-                Text(
-                    stringResource(R.string.backup_auto),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (autoEnabled) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FolderChip(
+                        label = stringResource(R.string.backup_auto),
+                        checked = autoEnabled,
+                        enabled = enabled,
+                        onClick = onToggleAuto,
+                    )
+                    FolderChip(
+                        label = stringResource(R.string.backup_delete),
+                        checked = deleteEnabled,
+                        enabled = enabled,
+                        onClick = onToggleDelete,
+                    )
+                }
             }
             IconButton(onClick = onBackup, enabled = enabled) {
                 Icon(
@@ -301,6 +311,21 @@ private fun FolderRow(
             }
         }
     }
+}
+
+@Composable
+private fun FolderChip(
+    label: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    FilterChip(
+        selected = checked,
+        onClick = onClick,
+        enabled = enabled,
+        label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+    )
 }
 
 @Composable

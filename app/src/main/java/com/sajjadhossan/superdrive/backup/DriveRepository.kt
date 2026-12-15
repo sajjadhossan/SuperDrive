@@ -342,6 +342,18 @@ class DriveRepository(
 
     fun allIndexedFiles(): List<IndexedFile> = index.allFiles()
 
+    /** Deletes local copies of already backed-up files inside [folders]. */
+    suspend fun deleteBackedUpFiles(folders: Set<String>): Int = withContext(Dispatchers.IO) {
+        if (folders.isEmpty()) return@withContext 0
+        var deleted = 0
+        for (entry in index.allFiles()) {
+            if (entry.folder !in folders) continue
+            val file = File(entry.folder, entry.relativePath)
+            if (file.isFile && file.delete()) deleted++
+        }
+        deleted
+    }
+
     fun totalIndexedBytes(): Long = index.totalSize()
 
     /** Re-downloads real Telegram thumbnails for entries that still have none. */

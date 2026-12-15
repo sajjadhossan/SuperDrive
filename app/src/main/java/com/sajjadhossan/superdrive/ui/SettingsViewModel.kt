@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.sajjadhossan.superdrive.R
 import com.sajjadhossan.superdrive.auth.TelegramAuth
 import com.sajjadhossan.superdrive.backup.DriveRepository
 import com.sajjadhossan.superdrive.settings.AutoBackupScheduler
@@ -24,7 +25,7 @@ data class SettingsUiState(
     val chargingOnly: Boolean = false,
     val autoBackupEnabled: Boolean = false,
     val autoBackupIntervalMinutes: Int = SettingsStore.DEFAULT_INTERVAL_MINUTES,
-    val deleteAfterBackup: Boolean = false,
+    val cleaningUp: Boolean = false,
     val storageBytes: Long = 0L,
     val repairing: Boolean = false,
     val repaired: Int? = null,
@@ -50,7 +51,6 @@ class SettingsViewModel(
         chargingOnly = settings.backupChargingOnly(),
         autoBackupEnabled = settings.autoBackupEnabled(),
         autoBackupIntervalMinutes = settings.autoBackupIntervalMinutes(),
-        deleteAfterBackup = settings.deleteAfterBackup(),
         storageBytes = repository.totalIndexedBytes(),
     )
 
@@ -85,9 +85,31 @@ class SettingsViewModel(
         _uiState.update { it.copy(autoBackupIntervalMinutes = value) }
     }
 
-    fun setDeleteAfterBackup(value: Boolean) {
-        settings.setDeleteAfterBackup(value)
-        _uiState.update { it.copy(deleteAfterBackup = value) }
+    /** Deletes the local copies of backed-up files in the folders enabled for deletion. */
+    fun deleteBackedUpFiles() {
+        if (_uiState.value.cleaningUp) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(cleaningUp = true, message = null, error = null) }
+            val folders = settings.deleteAfterBackupFolders()
+            if (folders.isEmpty()) {
+                _uiState.update {
+                    it.copy(cleaningUp = false, message = context.getString(R.string.settings_cleanup_none))
+                }
+                return@launch
+            }
+            runCatching {
+                withContext(Dispatchers.IO) { repository.deleteBackedUpFiles(folders) }
+            }.onSuccess { count ->
+                _uiState.update {
+                    it.copy(
+                        cleaningUp = false,
+                        message = context.getString(R.string.settings_cleanup_done, count),
+                    )
+                }
+            }.onFailure { error ->
+                _uiState.update { it.copy(cleaningUp = false, error = error.message) }
+            }
+        }
     }
 
     fun refreshStorage() {
