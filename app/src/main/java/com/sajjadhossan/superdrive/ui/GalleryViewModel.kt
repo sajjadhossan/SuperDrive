@@ -21,6 +21,7 @@ import kotlinx.coroutines.withContext
 data class GalleryUiState(
     val items: List<IndexedFile> = emptyList(),
     val loading: Boolean = true,
+    val refreshing: Boolean = false,
     val downloading: IndexedFile? = null,
     val progress: Float = 0f,
     val openedPath: String? = null,
@@ -40,6 +41,7 @@ class GalleryViewModel(private val repository: DriveRepository) : ViewModel() {
 
     fun refresh() {
         viewModelScope.launch {
+            _uiState.update { it.copy(refreshing = true) }
             val fallback = _uiState.value.items
             val items = withContext(Dispatchers.IO) {
                 runCatching {
@@ -50,7 +52,7 @@ class GalleryViewModel(private val repository: DriveRepository) : ViewModel() {
                     repository.allIndexedFiles()
                 }.getOrDefault(fallback)
             }
-            _uiState.update { it.copy(items = items, loading = false) }
+            _uiState.update { it.copy(items = items, loading = false, refreshing = false) }
         }
     }
 

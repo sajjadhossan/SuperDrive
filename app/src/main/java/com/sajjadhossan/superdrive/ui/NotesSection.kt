@@ -66,10 +66,9 @@ fun NotesSection() {
         Spacer(Modifier.height(8.dp))
         when {
             state.loading -> ShimmerList(rows = 4)
-            state.notes.isEmpty() -> Text(
-                stringResource(R.string.notes_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            state.notes.isEmpty() -> EmptyState(
+                iconRes = R.drawable.ic_note,
+                message = stringResource(R.string.notes_empty),
             )
             else -> state.notes.forEach { note ->
                 NoteRow(note = note, onClick = { viewModel.startEdit(note) })

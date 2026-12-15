@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,7 +41,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -56,7 +60,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -72,11 +79,11 @@ import com.sajjadhossan.superdrive.backup.IndexedFile
 import java.io.File
 import java.util.Locale
 
-enum class MediaKind(val labelRes: Int, val glyph: String) {
-    Photo(R.string.gallery_photos, "\uD83D\uDDBC"),
-    Video(R.string.gallery_videos, "\uD83C\uDFAC"),
-    Audio(R.string.gallery_audio, "\uD83C\uDFB5"),
-    Document(R.string.gallery_docs, "\uD83D\uDCC4"),
+enum class MediaKind(val labelRes: Int, val iconRes: Int) {
+    Photo(R.string.gallery_photos, R.drawable.ic_image),
+    Video(R.string.gallery_videos, R.drawable.ic_movie),
+    Audio(R.string.gallery_audio, R.drawable.ic_music),
+    Document(R.string.gallery_docs, R.drawable.ic_file),
 }
 
 private val IMAGE_EXTENSIONS = Regex(".*\\.(jpg|jpeg|png|webp|gif|heic|heif|bmp)$")
@@ -101,10 +108,15 @@ private fun formatSize(bytes: Long): String = when {
     else -> "$bytes B"
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun GallerySection(auth: TelegramAuth, initialFilter: MediaKind? = null) {
+fun GallerySection(
+    auth: TelegramAuth,
+    snackbarHostState: SnackbarHostState,
+    initialFilter: MediaKind? = null,
+) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val viewModel: GalleryViewModel = viewModel(factory = GalleryViewModel.factory(context, auth))
     val state by viewModel.uiState.collectAsState()
     var filter by remember(initialFilter) { mutableStateOf(initialFilter) }
@@ -138,6 +150,21 @@ fun GallerySection(auth: TelegramAuth, initialFilter: MediaKind? = null) {
                     openError = context.getString(R.string.gallery_no_app)
                 }
             }
+        }
+    }
+
+    LaunchedEffect(state.error, openError) {
+        val message = state.error ?: openError ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = message,
+            actionLabel = if (state.error != null) context.getString(R.string.retry) else null,
+            withDismissAction = true,
+        )
+        if (state.error != null) {
+            viewModel.clearError()
+            if (result == SnackbarResult.ActionPerformed) viewModel.refresh()
+        } else {
+            openError = null
         }
     }
 
@@ -192,48 +219,58 @@ fun GallerySection(auth: TelegramAuth, initialFilter: MediaKind? = null) {
         Spacer(Modifier.height(12.dp))
         when {
             state.loading -> ShimmerGrid()
-            filtered.isEmpty() -> Text(
-                stringResource(R.string.gallery_empty),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            filtered.isEmpty() -> EmptyState(
+                iconRes = R.drawable.ic_photo_library,
+                message = stringResource(R.string.gallery_empty),
             )
-            else -> LazyVerticalGrid(
-                columns = GridCells.Fixed(columns),
+            else -> PullToRefreshBox(
+                isRefreshing = state.refreshing,
+                onRefresh = viewModel::refresh,
                 modifier = Modifier.fillMaxWidth().height(360.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                filtered.groupBy { it.folder }.forEach { (folder, entries) ->
-                    item(span = { GridItemSpan(maxLineSpan) }, key = "folder:$folder") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("📁", style = MaterialTheme.typography.bodyMedium)
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                File(folder).name.ifEmpty { folder },
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                stringResource(R.string.gallery_folder_items, entries.size),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(columns),
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    filtered.groupBy { it.folder }.forEach { (folder, entries) ->
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "folder:$folder") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    painterResource(R.drawable.ic_folder),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    File(folder).name.ifEmpty { folder },
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    stringResource(R.string.gallery_folder_items, entries.size),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        items(entries, key = { "${it.folder}|${it.relativePath}|${it.modifiedAt}" }) { entry ->
+                            MediaCell(
+                                entry = entry,
+                                columns = columns,
+                                onClick = { viewModel.downloadAndOpen(entry) },
+                                onRename = { renameTarget = entry },
+                                onDelete = { deleteTarget = entry },
                             )
                         }
-                    }
-                    items(entries, key = { "${it.folder}|${it.relativePath}|${it.modifiedAt}" }) { entry ->
-                        MediaCell(
-                            entry = entry,
-                            columns = columns,
-                            onClick = { viewModel.downloadAndOpen(entry) },
-                            onRename = { renameTarget = entry },
-                            onDelete = { deleteTarget = entry },
-                        )
                     }
                 }
             }
@@ -249,14 +286,6 @@ fun GallerySection(auth: TelegramAuth, initialFilter: MediaKind? = null) {
             LinearProgressIndicator(
                 progress = { state.progress },
                 modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        (state.error ?: openError)?.let { message ->
-            Spacer(Modifier.height(8.dp))
-            Text(
-                message,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
             )
         }
     }
@@ -301,6 +330,7 @@ fun GallerySection(auth: TelegramAuth, initialFilter: MediaKind? = null) {
             confirmButton = {
                 TextButton(
                     onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         viewModel.delete(entry)
                         deleteTarget = null
                     },
@@ -434,10 +464,22 @@ private fun MediaCell(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                     loading = { ShimmerBox(Modifier.fillMaxSize()) },
-                    error = { Text(entry.kind().glyph, style = MaterialTheme.typography.headlineMedium) },
+                    error = {
+                        Icon(
+                            painterResource(entry.kind().iconRes),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(32.dp),
+                        )
+                    },
                 )
             } else {
-                Text(entry.kind().glyph, style = MaterialTheme.typography.headlineMedium)
+                Icon(
+                    painterResource(entry.kind().iconRes),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(32.dp),
+                )
             }
             Box(
                 modifier = Modifier
@@ -447,15 +489,21 @@ private fun MediaCell(
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
                     .padding(horizontal = 5.dp, vertical = 2.dp),
             ) {
-                Text(entry.kind().glyph, style = MaterialTheme.typography.labelSmall)
+                Icon(
+                    painterResource(entry.kind().iconRes),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(12.dp),
+                )
             }
             var menuOpen by remember { mutableStateOf(false) }
             Box(Modifier.align(Alignment.TopEnd).padding(2.dp)) {
-                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(28.dp)) {
+                IconButton(onClick = { menuOpen = true }) {
                     Icon(
                         Icons.Filled.MoreVert,
                         contentDescription = stringResource(R.string.cd_more),
                         tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {

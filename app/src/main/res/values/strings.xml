@@ -192,4 +192,6 @@
     <string name="home_get_started_step1">Open Backup and pick a folder</string>
     <string name="home_get_started_step2">Tap Backup now</string>
     <string name="home_get_started_step3">See the result in Gallery</string>
+    <string name="retry">Retry</string>
+    <string name="cd_refresh">Refresh</string>
 </resources>

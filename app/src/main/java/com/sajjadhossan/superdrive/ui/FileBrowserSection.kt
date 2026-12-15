@@ -29,12 +29,14 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
@@ -45,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,10 +63,20 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-fun FileBrowserSection(auth: TelegramAuth, viewModel: FileBrowserViewModel = viewModel(factory = FileBrowserViewModel.factory(LocalContext.current, auth))) {
+fun FileBrowserSection(
+    auth: TelegramAuth,
+    snackbarHostState: SnackbarHostState,
+    viewModel: FileBrowserViewModel = viewModel(factory = FileBrowserViewModel.factory(LocalContext.current, auth)),
+) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
     var openError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(openError) {
+        val message = openError ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(message, withDismissAction = true)
+        openError = null
+    }
 
     BackHandler(enabled = state.canGoUp) { viewModel.goUp() }
 
@@ -158,10 +171,9 @@ fun FileBrowserSection(auth: TelegramAuth, viewModel: FileBrowserViewModel = vie
         Spacer(Modifier.height(8.dp))
         when {
             state.mediaLoading -> ShimmerGrid(cells = 6)
-            state.pictures.isEmpty() -> Text(
-                stringResource(R.string.files_device_gallery_empty),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            state.pictures.isEmpty() -> EmptyState(
+                iconRes = R.drawable.ic_image,
+                message = stringResource(R.string.files_device_gallery_empty),
             )
             else -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 96.dp),
@@ -204,15 +216,20 @@ fun FileBrowserSection(auth: TelegramAuth, viewModel: FileBrowserViewModel = vie
                     else stringResource(R.string.files_show_hidden),
                 )
             }
+            IconButton(onClick = viewModel::refresh) {
+                Icon(
+                    painterResource(R.drawable.ic_refresh),
+                    contentDescription = stringResource(R.string.cd_refresh),
+                )
+            }
         }
         Spacer(Modifier.height(8.dp))
 
         when {
             state.loading -> ShimmerList(rows = 5, avatar = false)
-            state.entries.isEmpty() -> Text(
-                stringResource(R.string.files_empty),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            state.entries.isEmpty() -> EmptyState(
+                iconRes = R.drawable.ic_folder_open,
+                message = stringResource(R.string.files_empty),
             )
             else -> BoxWithConstraints {
                 if (maxWidth >= 600.dp) {
@@ -251,11 +268,6 @@ fun FileBrowserSection(auth: TelegramAuth, viewModel: FileBrowserViewModel = vie
                     }
                 }
             }
-        }
-
-        openError?.let { message ->
-            Spacer(Modifier.height(8.dp))
-            Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
 
         state.error?.let { message ->
@@ -316,7 +328,12 @@ private fun FileRow(entry: BrowserEntry, onClick: () -> Unit) {
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Text(if (entry.isDirectory) "📁" else iconFor(entry.file.name))
+            Icon(
+                painter = painterResource(if (entry.isDirectory) R.drawable.ic_folder else iconFor(entry.file.name)),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
+            )
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -360,7 +377,12 @@ private fun DevicePictureCell(picture: DevicePicture, onClick: () -> Unit) {
             loading = { ShimmerBox(Modifier.fillMaxWidth().height(96.dp)) },
             error = {
                 Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
-                    Text("🖼️", style = MaterialTheme.typography.headlineSmall)
+                    Icon(
+                        painterResource(R.drawable.ic_image),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(28.dp),
+                    )
                 }
             },
         )
@@ -372,25 +394,27 @@ private fun DevicePictureCell(picture: DevicePicture, onClick: () -> Unit) {
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
                 .padding(horizontal = 5.dp, vertical = 1.dp),
         ) {
-            Text(
-                if (picture.backedUp) "✓" else "○",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (picture.backedUp) MaterialTheme.colorScheme.primary
+            Icon(
+                painter = painterResource(
+                    if (picture.backedUp) R.drawable.ic_check_circle else R.drawable.ic_unchecked,
+                ),
+                contentDescription = null,
+                tint = if (picture.backedUp) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(14.dp),
             )
         }
     }
 }
 
-private fun iconFor(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
-    "jpg", "jpeg", "png", "webp", "gif", "heic", "bmp" -> "🖼️"
-    "mp4", "mkv", "webm", "3gp", "mov", "avi" -> "🎬"
-    "mp3", "m4a", "aac", "ogg", "opus", "wav", "flac" -> "🎵"
-    "pdf" -> "📕"
-    "zip", "rar", "7z", "tar", "gz" -> "🗜️"
-    "apk" -> "🤖"
-    "txt", "md", "json", "xml", "csv", "log" -> "📄"
-    else -> "📄"
+private fun iconFor(name: String): Int = when (name.substringAfterLast('.', "").lowercase()) {
+    "jpg", "jpeg", "png", "webp", "gif", "heic", "bmp" -> R.drawable.ic_image
+    "mp4", "mkv", "webm", "3gp", "mov", "avi" -> R.drawable.ic_movie
+    "mp3", "m4a", "aac", "ogg", "opus", "wav", "flac" -> R.drawable.ic_music
+    "pdf" -> R.drawable.ic_pdf
+    "zip", "rar", "7z", "tar", "gz" -> R.drawable.ic_zip
+    "apk" -> R.drawable.ic_android
+    else -> R.drawable.ic_file
 }
 
 private fun formatSize(bytes: Long): String {

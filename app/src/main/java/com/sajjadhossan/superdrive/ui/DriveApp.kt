@@ -11,6 +11,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -40,8 +41,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -62,11 +66,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sajjadhossan.superdrive.R
 import com.sajjadhossan.superdrive.auth.TelegramAuth
@@ -85,15 +89,15 @@ private val drawerRoutes = listOf(
     DriveRoute.Settings to R.string.home_settings_title,
 )
 
-private fun glyphFor(route: DriveRoute): String = when (route) {
-    DriveRoute.Home -> "🏠"
-    DriveRoute.Backup -> "☁️"
-    DriveRoute.Gallery -> "🖼️"
-    DriveRoute.Files -> "📁"
-    DriveRoute.Vault -> "🔐"
-    DriveRoute.Notes -> "🗒️"
-    DriveRoute.Security -> "🔒"
-    DriveRoute.Settings -> "⚙️"
+private fun iconFor(route: DriveRoute): Int = when (route) {
+    DriveRoute.Home -> R.drawable.ic_home
+    DriveRoute.Backup -> R.drawable.ic_cloud_upload
+    DriveRoute.Gallery -> R.drawable.ic_photo_library
+    DriveRoute.Files -> R.drawable.ic_folder
+    DriveRoute.Vault -> R.drawable.ic_lock
+    DriveRoute.Notes -> R.drawable.ic_note
+    DriveRoute.Security -> R.drawable.ic_security
+    DriveRoute.Settings -> R.drawable.ic_settings
 }
 
 @Composable
@@ -123,6 +127,7 @@ fun DriveApp(
     var routeIndex by rememberSaveable { mutableIntStateOf(0) }
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
     var galleryFilter by rememberSaveable { mutableStateOf<MediaKind?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
     val route = DriveRoute.entries[routeIndex]
 
     BackHandler(enabled = drawerOpen) { drawerOpen = false }
@@ -139,6 +144,7 @@ fun DriveApp(
     Box(Modifier.fillMaxSize().background(background)) {
         Scaffold(
             containerColor = Color.Transparent,
+            snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 TopAppBar(
                     title = { Text(titleFor(route), fontWeight = FontWeight.SemiBold) },
@@ -193,9 +199,15 @@ fun DriveApp(
                         RestoreSection(auth = auth)
                     }
                     DriveRoute.Gallery -> FeatureScreen {
-                        GallerySection(auth = auth, initialFilter = galleryFilter)
+                        GallerySection(
+                            auth = auth,
+                            snackbarHostState = snackbarHostState,
+                            initialFilter = galleryFilter,
+                        )
                     }
-                    DriveRoute.Files -> FeatureScreen { FileBrowserSection(auth = auth) }
+                    DriveRoute.Files -> FeatureScreen {
+                        FileBrowserSection(auth = auth, snackbarHostState = snackbarHostState)
+                    }
                     DriveRoute.Notes -> FeatureScreen { NotesSection() }
                     DriveRoute.Security -> FeatureScreen { SecurityBackupSection(auth = auth) }
                     DriveRoute.Vault -> FeatureScreen { VaultSection() }
@@ -272,7 +284,7 @@ private fun DrawerPanel(
             Spacer(Modifier.height(10.dp))
             drawerRoutes.forEach { (target, labelRes) ->
                 DrawerItem(
-                    glyph = glyphFor(target),
+                    iconRes = iconFor(target),
                     label = stringResource(labelRes),
                     selected = route == target,
                     onClick = { onNavigate(target) },
@@ -359,24 +371,35 @@ private fun DrawerProfile(
 }
 
 @Composable
-private fun DrawerItem(glyph: String, label: String, selected: Boolean, onClick: () -> Unit) {
+private fun DrawerItem(iconRes: Int, label: String, selected: Boolean, onClick: () -> Unit) {
     val container = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
     val content = if (selected) {
         MaterialTheme.colorScheme.onPrimaryContainer
     } else {
         MaterialTheme.colorScheme.onSurface
     }
+    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 2.dp)
+            .pressScale(interaction)
             .clip(RoundedCornerShape(14.dp))
             .background(container)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                onClick = onClick,
+            )
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(glyph, fontSize = 18.sp)
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = content,
+            modifier = Modifier.size(20.dp),
+        )
         Spacer(Modifier.width(12.dp))
         Text(
             label,
@@ -440,35 +463,35 @@ private fun HomeContent(
         SectionHeader(stringResource(R.string.home_section_data))
         Spacer(Modifier.height(10.dp))
         FeatureTile(
-            glyph = "☁️",
+            iconRes = R.drawable.ic_cloud_upload,
             title = stringResource(R.string.home_backup_title),
             description = stringResource(R.string.home_backup_desc),
             accent = MaterialTheme.colorScheme.primaryContainer,
         ) { onOpen(DriveRoute.Backup) }
         Spacer(Modifier.height(12.dp))
         FeatureTile(
-            glyph = "🖼️",
+            iconRes = R.drawable.ic_photo_library,
             title = stringResource(R.string.home_gallery_title),
             description = stringResource(R.string.home_gallery_desc),
             accent = MaterialTheme.colorScheme.primaryContainer,
         ) { onOpenGallery(null) }
         Spacer(Modifier.height(12.dp))
         FeatureTile(
-            glyph = "📁",
+            iconRes = R.drawable.ic_folder,
             title = stringResource(R.string.home_files_title),
             description = stringResource(R.string.home_files_desc),
             accent = MaterialTheme.colorScheme.secondaryContainer,
         ) { onOpen(DriveRoute.Files) }
         Spacer(Modifier.height(12.dp))
         FeatureTile(
-            glyph = "📄",
+            iconRes = R.drawable.ic_description,
             title = stringResource(R.string.home_documents_title),
             description = stringResource(R.string.home_documents_desc),
             accent = MaterialTheme.colorScheme.tertiaryContainer,
         ) { onOpenGallery(MediaKind.Document) }
         Spacer(Modifier.height(12.dp))
         FeatureTile(
-            glyph = "🎬",
+            iconRes = R.drawable.ic_movie,
             title = stringResource(R.string.home_videos_title),
             description = stringResource(R.string.home_videos_desc),
             accent = MaterialTheme.colorScheme.secondaryContainer,
@@ -477,21 +500,21 @@ private fun HomeContent(
         SectionHeader(stringResource(R.string.home_section_security))
         Spacer(Modifier.height(10.dp))
         FeatureTile(
-            glyph = "🔐",
+            iconRes = R.drawable.ic_lock,
             title = stringResource(R.string.home_vault_title),
             description = stringResource(R.string.home_vault_desc),
             accent = MaterialTheme.colorScheme.tertiaryContainer,
         ) { onOpen(DriveRoute.Vault) }
         Spacer(Modifier.height(12.dp))
         FeatureTile(
-            glyph = "🗒️",
+            iconRes = R.drawable.ic_note,
             title = stringResource(R.string.home_notes_title),
             description = stringResource(R.string.home_notes_desc),
             accent = MaterialTheme.colorScheme.primaryContainer,
         ) { onOpen(DriveRoute.Notes) }
         Spacer(Modifier.height(12.dp))
         FeatureTile(
-            glyph = "☁️",
+            iconRes = R.drawable.ic_security,
             title = stringResource(R.string.home_security_title),
             description = stringResource(R.string.home_security_desc),
             accent = MaterialTheme.colorScheme.secondaryContainer,
@@ -500,7 +523,7 @@ private fun HomeContent(
         SectionHeader(stringResource(R.string.home_section_system))
         Spacer(Modifier.height(10.dp))
         FeatureTile(
-            glyph = "⚙️",
+            iconRes = R.drawable.ic_settings,
             title = stringResource(R.string.home_settings_title),
             description = stringResource(R.string.home_settings_desc),
             accent = MaterialTheme.colorScheme.primaryContainer,
@@ -587,14 +610,22 @@ private fun ProfileCard(
 
 @Composable
 private fun FeatureTile(
-    glyph: String,
+    iconRes: Int,
     title: String,
     description: String,
     accent: Color,
     onClick: () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     ElevatedCard(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressScale(interaction)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                onClick = onClick,
+            ),
         shape = RoundedCornerShape(20.dp),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -605,7 +636,12 @@ private fun FeatureTile(
                     .background(accent),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(glyph, fontSize = 22.sp)
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    tint = contentColorFor(accent),
+                    modifier = Modifier.size(24.dp),
+                )
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {

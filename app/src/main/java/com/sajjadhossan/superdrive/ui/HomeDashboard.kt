@@ -2,9 +2,11 @@ package com.sajjadhossan.superdrive.ui
 
 import android.content.Context
 import android.os.Environment
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,11 +35,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -210,20 +213,20 @@ fun QuickActions(
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         QuickAction(
-            glyph = "☁️",
+            iconRes = R.drawable.ic_cloud_upload,
             label = stringResource(R.string.home_quick_backup),
             modifier = Modifier.weight(1f),
             enabled = canBackup,
             onClick = onBackupNow,
         )
         QuickAction(
-            glyph = "🖼️",
+            iconRes = R.drawable.ic_photo_library,
             label = stringResource(R.string.home_gallery_title),
             modifier = Modifier.weight(1f),
             onClick = onOpenGallery,
         )
         QuickAction(
-            glyph = "📁",
+            iconRes = R.drawable.ic_folder,
             label = stringResource(R.string.home_files_title),
             modifier = Modifier.weight(1f),
             onClick = onOpenFiles,
@@ -233,21 +236,40 @@ fun QuickActions(
 
 @Composable
 private fun QuickAction(
-    glyph: String,
+    iconRes: Int,
     label: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     ElevatedCard(
-        modifier = modifier.then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
+        modifier = modifier
+            .pressScale(interaction)
+            .then(
+                if (enabled) {
+                    Modifier.clickable(
+                        interactionSource = interaction,
+                        indication = LocalIndication.current,
+                        onClick = onClick,
+                    )
+                } else {
+                    Modifier
+                },
+            ),
         shape = RoundedCornerShape(18.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(glyph, fontSize = 22.sp, modifier = Modifier.alpha(if (enabled) 1f else 0.4f))
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = if (enabled) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                modifier = Modifier.size(22.dp).alpha(if (enabled) 1f else 0.4f),
+            )
             Spacer(Modifier.height(6.dp))
             Text(
                 label,
@@ -297,13 +319,21 @@ fun RecentUploads(entries: List<IndexedFile>, onOpen: () -> Unit) {
                             loading = { ShimmerBox(Modifier.fillMaxSize()) },
                             error = {
                                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Text("🖼️", style = MaterialTheme.typography.titleMedium)
+                                    Icon(
+                                        painterResource(R.drawable.ic_image),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
                             },
                         )
                     } else {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("📄", style = MaterialTheme.typography.titleMedium)
+                            Icon(
+                                painterResource(R.drawable.ic_file),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
@@ -319,19 +349,19 @@ fun StatusChips(state: HomeUiState) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         StatusChip(
-            glyph = if (state.autoBackup) "⚡" else "⏸️",
+            iconRes = if (state.autoBackup) R.drawable.ic_bolt else R.drawable.ic_pause,
             label = stringResource(
                 if (state.autoBackup) R.string.home_chip_auto_on else R.string.home_chip_auto_off,
             ),
         )
         StatusChip(
-            glyph = "📶",
+            iconRes = R.drawable.ic_wifi,
             label = stringResource(
                 if (state.wifiOnly) R.string.home_chip_wifi_on else R.string.home_chip_wifi_off,
             ),
         )
         StatusChip(
-            glyph = "🕒",
+            iconRes = R.drawable.ic_schedule,
             label = state.lastBackupAt?.let { time ->
                 stringResource(R.string.home_chip_last, formatDateTime(time))
             } ?: stringResource(R.string.home_chip_never),
@@ -340,7 +370,7 @@ fun StatusChips(state: HomeUiState) {
 }
 
 @Composable
-private fun StatusChip(glyph: String, label: String) {
+private fun StatusChip(iconRes: Int, label: String) {
     Surface(
         shape = RoundedCornerShape(50),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
@@ -349,7 +379,12 @@ private fun StatusChip(glyph: String, label: String) {
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(glyph, fontSize = 12.sp)
+            Icon(
+                painterResource(iconRes),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(12.dp),
+            )
             Spacer(Modifier.width(4.dp))
             Text(label, style = MaterialTheme.typography.labelSmall)
         }

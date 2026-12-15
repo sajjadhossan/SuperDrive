@@ -192,4 +192,6 @@
     <string name="home_get_started_step1">ব্যাকআপ স্ক্রিনে গিয়ে ফোল্ডার বাছুন</string>
     <string name="home_get_started_step2">এখনই ব্যাকআপ চাপুন</string>
     <string name="home_get_started_step3">গ্যালারিতে ফলাফল দেখুন</string>
+    <string name="retry">আবার চেষ্টা করুন</string>
+    <string name="cd_refresh">রিফ্রেশ</string>
 </resources>

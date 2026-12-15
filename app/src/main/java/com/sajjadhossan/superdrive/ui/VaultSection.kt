@@ -84,10 +84,9 @@ fun VaultSection() {
         Spacer(Modifier.height(8.dp))
         when {
             state.loading -> ShimmerList(rows = 3, avatar = false)
-            state.entries.isEmpty() -> Text(
-                stringResource(R.string.vault_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            state.entries.isEmpty() -> EmptyState(
+                iconRes = R.drawable.ic_lock,
+                message = stringResource(R.string.vault_empty),
             )
             else -> state.entries.forEach { entry ->
                 VaultRow(entry = entry, onClick = { viewModel.select(entry) })
