@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.pager.HorizontalPager
@@ -60,7 +61,7 @@ import com.sajjadhossan.superdrive.backup.IndexedFile
 import java.io.File
 import java.util.Locale
 
-private enum class MediaKind(val labelRes: Int, val glyph: String) {
+enum class MediaKind(val labelRes: Int, val glyph: String) {
     Photo(R.string.gallery_photos, "\uD83D\uDDBC"),
     Video(R.string.gallery_videos, "\uD83C\uDFAC"),
     Audio(R.string.gallery_audio, "\uD83C\uDFB5"),
@@ -91,11 +92,11 @@ private fun formatSize(bytes: Long): String = when {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun GallerySection(auth: TelegramAuth) {
+fun GallerySection(auth: TelegramAuth, initialFilter: MediaKind? = null) {
     val context = LocalContext.current
     val viewModel: GalleryViewModel = viewModel(factory = GalleryViewModel.factory(context, auth))
     val state by viewModel.uiState.collectAsState()
-    var filter by remember { mutableStateOf<MediaKind?>(null) }
+    var filter by remember(initialFilter) { mutableStateOf(initialFilter) }
     var viewerPath by remember { mutableStateOf<String?>(null) }
     var openError by remember { mutableStateOf<String?>(null) }
 
@@ -169,8 +170,32 @@ fun GallerySection(auth: TelegramAuth) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(filtered, key = { "${it.folder}|${it.relativePath}|${it.modifiedAt}" }) { entry ->
-                    MediaCell(entry = entry, onClick = { viewModel.downloadAndOpen(entry) })
+                filtered.groupBy { it.folder }.forEach { (folder, entries) ->
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "folder:$folder") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("📁", style = MaterialTheme.typography.bodyMedium)
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                File(folder).name.ifEmpty { folder },
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                stringResource(R.string.gallery_folder_items, entries.size),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    items(entries, key = { "${it.folder}|${it.relativePath}|${it.modifiedAt}" }) { entry ->
+                        MediaCell(entry = entry, onClick = { viewModel.downloadAndOpen(entry) })
+                    }
                 }
             }
         }

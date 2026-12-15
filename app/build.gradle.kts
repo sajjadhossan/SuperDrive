@@ -19,8 +19,8 @@ android {
         applicationId = "com.sajjadhossan.superdrive"
         minSdk = 26
         targetSdk = 35
-        versionCode = 24
-        versionName = "0.24.0"
+        versionCode = 25
+        versionName = "0.25.0"
 
         buildConfigField("int", "TG_API_ID", telegramApiId.toString())
         buildConfigField("String", "TG_API_HASH", "\"$telegramApiHash\"")

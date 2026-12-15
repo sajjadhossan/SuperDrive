@@ -156,4 +156,15 @@
     <string name="nav_home">হোম</string>
     <string name="cd_back">পিছনে</string>
     <string name="cd_up">উপরে</string>
+    <string name="cd_menu">মেনু</string>
+    <string name="home_documents_title">ডকুমেন্ট</string>
+    <string name="home_documents_desc">ব্যাকআপ করা ডকুমেন্ট দেখুন</string>
+    <string name="home_videos_title">ভিডিও</string>
+    <string name="home_videos_desc">ব্যাকআপ করা ভিডিও দেখুন</string>
+    <string name="gallery_folder_items">%1$dটি</string>
+    <string name="files_stats_title">ব্যাকআপ অবস্থা</string>
+    <string name="files_stats_detail">%2$d ফাইলের মধ্যে %1$dটি ব্যাকআপ হয়েছে</string>
+    <string name="files_device_gallery">এই ফোনে</string>
+    <string name="files_device_gallery_hint">ফোনে পাওয়া সব ছবি</string>
+    <string name="files_device_gallery_empty">কোনো ছবি পাওয়া যায়নি</string>
 </resources>

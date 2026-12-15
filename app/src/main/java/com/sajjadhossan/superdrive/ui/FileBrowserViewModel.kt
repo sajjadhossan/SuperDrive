@@ -10,6 +10,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.sajjadhossan.superdrive.auth.TelegramAuth
+import com.sajjadhossan.superdrive.backup.DriveRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Locale
 
 data class BrowserEntry(
     val file: File,
@@ -26,19 +29,36 @@ data class BrowserEntry(
     val modifiedAt: Long,
 )
 
+data class BackupStats(val totalFiles: Int, val backedUpFiles: Int) {
+    val percent: Int
+        get() = if (totalFiles <= 0) 0 else (backedUpFiles * 100 / totalFiles).coerceIn(0, 100)
+}
+
+data class DevicePicture(
+    val file: File,
+    val modifiedAt: Long,
+    val backedUp: Boolean,
+)
+
 data class FileBrowserUiState(
     val currentPath: String = "",
     val entries: List<BrowserEntry> = emptyList(),
     val loading: Boolean = true,
     val storageGranted: Boolean = true,
     val showHidden: Boolean = true,
+    val stats: BackupStats? = null,
+    val pictures: List<DevicePicture> = emptyList(),
+    val mediaLoading: Boolean = true,
     val error: String? = null,
 ) {
     val canGoUp: Boolean
         get() = currentPath.isNotEmpty() && File(currentPath).parentFile != null
 }
 
-class FileBrowserViewModel(private val context: Context) : ViewModel() {
+class FileBrowserViewModel(
+    private val context: Context,
+    private val repository: DriveRepository,
+) : ViewModel() {
 
     private val prefs = context.getSharedPreferences("files_browser", Context.MODE_PRIVATE)
 
@@ -49,8 +69,12 @@ class FileBrowserViewModel(private val context: Context) : ViewModel() {
         val granted = hasStorageAccess()
         val hidden = prefs.getBoolean(KEY_SHOW_HIDDEN, true)
         _uiState.update { it.copy(storageGranted = granted, showHidden = hidden) }
-        if (granted) open(Environment.getExternalStorageDirectory().absolutePath)
-        else _uiState.update { it.copy(loading = false) }
+        if (granted) {
+            open(Environment.getExternalStorageDirectory().absolutePath)
+            loadOverview()
+        } else {
+            _uiState.update { it.copy(loading = false, mediaLoading = false) }
+        }
     }
 
     private fun hasStorageAccess(): Boolean =
@@ -64,9 +88,51 @@ class FileBrowserViewModel(private val context: Context) : ViewModel() {
     fun refresh() {
         val granted = hasStorageAccess()
         _uiState.update { it.copy(storageGranted = granted) }
-        if (granted) open(_uiState.value.currentPath.ifEmpty {
-            Environment.getExternalStorageDirectory().absolutePath
-        })
+        if (granted) {
+            open(_uiState.value.currentPath.ifEmpty {
+                Environment.getExternalStorageDirectory().absolutePath
+            })
+            loadOverview()
+        }
+    }
+
+    /** Counts files on the phone, how many are backed up, and collects the device picture gallery. */
+    private fun loadOverview() {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val indexedPaths = repository.allIndexedFiles()
+                        .map { File(it.folder, it.relativePath).absolutePath }
+                        .toHashSet()
+                    val root = Environment.getExternalStorageDirectory()
+                    var total = 0
+                    val pictures = mutableListOf<DevicePicture>()
+                    root.walkTopDown()
+                        .onEnter { it == root || it.name != "Android" }
+                        .forEach { file ->
+                            if (!file.isFile || file.length() <= 0L) return@forEach
+                            total++
+                            if (IMAGE_EXTENSIONS.matches(file.name.lowercase(Locale.US))) {
+                                pictures += DevicePicture(
+                                    file = file,
+                                    modifiedAt = file.lastModified(),
+                                    backedUp = indexedPaths.contains(file.absolutePath),
+                                )
+                            }
+                        }
+                    pictures.sortByDescending { it.modifiedAt }
+                    BackupStats(totalFiles = total, backedUpFiles = indexedPaths.size) to
+                        pictures.take(MAX_PICTURES)
+                }.getOrNull()
+            }
+            _uiState.update {
+                it.copy(
+                    stats = result?.first,
+                    pictures = result?.second ?: emptyList(),
+                    mediaLoading = false,
+                )
+            }
+        }
     }
 
     fun open(path: String) {
@@ -120,9 +186,14 @@ class FileBrowserViewModel(private val context: Context) : ViewModel() {
 
     companion object {
         private const val KEY_SHOW_HIDDEN = "show_hidden"
+        private const val MAX_PICTURES = 300
+        private val IMAGE_EXTENSIONS = Regex(".*\\.(jpg|jpeg|png|webp|gif|heic|heif|bmp)$")
 
-        fun factory(context: Context): ViewModelProvider.Factory = viewModelFactory {
-            initializer { FileBrowserViewModel(context.applicationContext) }
+        fun factory(context: Context, auth: TelegramAuth): ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val appContext = context.applicationContext
+                FileBrowserViewModel(appContext, DriveRepository(appContext, auth))
+            }
         }
     }
 }

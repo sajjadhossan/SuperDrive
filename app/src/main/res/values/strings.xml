@@ -156,4 +156,15 @@
     <string name="nav_home">Home</string>
     <string name="cd_back">Back</string>
     <string name="cd_up">Go up</string>
+    <string name="cd_menu">Menu</string>
+    <string name="home_documents_title">Documents</string>
+    <string name="home_documents_desc">Browse backed-up documents</string>
+    <string name="home_videos_title">Videos</string>
+    <string name="home_videos_desc">Browse backed-up videos</string>
+    <string name="gallery_folder_items">%1$d items</string>
+    <string name="files_stats_title">Backup status</string>
+    <string name="files_stats_detail">%1$d of %2$d files backed up</string>
+    <string name="files_device_gallery">On this phone</string>
+    <string name="files_device_gallery_hint">All pictures found on your phone</string>
+    <string name="files_device_gallery_empty">No pictures found</string>
 </resources>
