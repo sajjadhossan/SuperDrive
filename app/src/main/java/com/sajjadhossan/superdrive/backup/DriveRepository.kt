@@ -14,6 +14,7 @@ import dev.g000sha256.tdl.dto.InputDocument
 import dev.g000sha256.tdl.dto.InputFileLocal
 import dev.g000sha256.tdl.dto.InputMessageDocument
 import dev.g000sha256.tdl.dto.MessageDocument
+import dev.g000sha256.tdl.dto.Thumbnail
 import dev.g000sha256.tdl.dto.UpdateFile
 import dev.g000sha256.tdl.toResult
 import kotlinx.coroutines.coroutineScope
@@ -164,15 +165,20 @@ class DriveRepository(
                     ),
                     caption = FormattedText(caption, emptyArray()),
                 ),
-            ).toResult().map { message ->
+            ).toResult().let { result ->
+                val message = result.getOrElse { return@let Result.failure(it) }
                 val document = (message.content as? MessageDocument)?.document
-                UploadedFile(
-                    messageId = message.id,
-                    fileId = document?.document?.id ?: 0,
-                    remoteUniqueId = document?.document?.remote?.uniqueId.orEmpty(),
-                    sha256 = hash,
-                    mime = document?.mimeType.orEmpty(),
-                    thumbnail = document?.minithumbnail?.data,
+                val thumbnail = loadThumbnailBytes(document?.thumbnail)
+                    ?: document?.minithumbnail?.data
+                Result.success(
+                    UploadedFile(
+                        messageId = message.id,
+                        fileId = document?.document?.id ?: 0,
+                        remoteUniqueId = document?.document?.remote?.uniqueId.orEmpty(),
+                        sha256 = hash,
+                        mime = document?.mimeType.orEmpty(),
+                        thumbnail = thumbnail,
+                    ),
                 )
             }
         } finally {
@@ -329,7 +335,9 @@ class DriveRepository(
             val message = client.getMessage(entry.chatId, entry.messageId)
                 .toResult().getOrNull() ?: continue
             val document = (message.content as? MessageDocument)?.document ?: continue
-            val data = document.minithumbnail?.data ?: continue
+            val data = loadThumbnailBytes(document.thumbnail)
+                ?: document.minithumbnail?.data
+                ?: continue
             index.updateThumbnail(
                 folder = entry.folder,
                 relativePath = entry.relativePath,
@@ -341,6 +349,30 @@ class DriveRepository(
             filled++
         }
         return filled
+    }
+
+    /**
+     * Downloads a Telegram thumbnail file and returns its bytes.
+     * The file is usually already cached locally; if not, it is fetched from the server.
+     */
+    private suspend fun loadThumbnailBytes(thumbnail: Thumbnail?): ByteArray? {
+        val file = thumbnail?.file ?: return null
+        val downloaded = if (file.local.isDownloadingCompleted) {
+            file
+        } else {
+            client.downloadFile(
+                fileId = file.id,
+                priority = 1,
+                offset = 0,
+                limit = 0,
+                synchronous = true,
+            ).toResult().getOrNull() ?: return null
+        }
+        val path = downloaded.local.path
+        if (path.isEmpty()) return null
+        val local = File(path)
+        if (!local.exists() || local.length() == 0L) return null
+        return local.readBytes()
     }
 
     private fun sha256(file: File): String {
