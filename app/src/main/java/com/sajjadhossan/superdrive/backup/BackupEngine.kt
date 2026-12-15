@@ -29,6 +29,9 @@ object BackupEngine {
 
     fun start(repository: DriveRepository, folder: String, deleteAfterBackup: Boolean = false) {
         if (job?.isActive == true) return
+        // Reset the shared state synchronously so observers (UploadService, UI)
+        // never react to the previous run's terminal state.
+        _state.value = BackupState.Scanning(folder)
         job = scope.launch {
             try {
                 run(repository, folder, deleteAfterBackup)

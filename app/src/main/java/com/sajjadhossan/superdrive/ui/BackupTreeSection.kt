@@ -22,6 +22,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,8 +49,11 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import coil.compose.SubcomposeAsyncImage
 import com.sajjadhossan.superdrive.R
 import com.sajjadhossan.superdrive.auth.TelegramAuth
+import com.sajjadhossan.superdrive.backup.BackupEngine
+import com.sajjadhossan.superdrive.backup.BackupState
 import com.sajjadhossan.superdrive.backup.DriveRepository
 import com.sajjadhossan.superdrive.backup.IndexedFile
+import com.sajjadhossan.superdrive.backup.UploadService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -169,6 +173,7 @@ fun BackupTreeSection(auth: TelegramAuth, snackbarHostState: SnackbarHostState) 
         factory = BackupTreeViewModel.factory(context, auth),
     )
     val state by viewModel.uiState.collectAsState()
+    val backupState by BackupEngine.state.collectAsState()
     var expanded by remember { mutableStateOf(setOf<String>()) }
     var viewerFile by remember { mutableStateOf<File?>(null) }
 
@@ -180,6 +185,12 @@ fun BackupTreeSection(auth: TelegramAuth, snackbarHostState: SnackbarHostState) 
         viewModel.clearError()
     }
 
+    LaunchedEffect(backupState) {
+        if (backupState is BackupState.Finished || backupState is BackupState.Failed) {
+            viewModel.refresh()
+        }
+    }
+
     val open: (IndexedFile) -> Unit = { entry ->
         viewModel.open(entry) { file ->
             if (!FileOpener.launch(context, file) && FileOpener.inlineViewer(file.name) != null) {
@@ -189,6 +200,55 @@ fun BackupTreeSection(auth: TelegramAuth, snackbarHostState: SnackbarHostState) 
     }
 
     Column(Modifier.fillMaxWidth()) {
+        when (val running = backupState) {
+            is BackupState.Scanning, is BackupState.Uploading -> ElevatedCard(shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    Text(
+                        stringResource(R.string.upload_notification_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    if (running is BackupState.Uploading) {
+                        Text(
+                            running.fileName,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        LinearProgressIndicator(
+                            progress = {
+                                if (running.fileSize > 0) running.uploadedBytes.toFloat() / running.fileSize else 0f
+                            },
+                            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                        )
+                        Text(
+                            "${running.doneFiles}/${running.totalFiles}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                        )
+                    }
+                    TextButton(
+                        onClick = {
+                            UploadService.stop(context)
+                            BackupEngine.cancel()
+                        },
+                    ) {
+                        Text(stringResource(R.string.backup_stop))
+                    }
+                }
+            }
+            is BackupState.Failed -> Text(
+                running.message,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            else -> Unit
+        }
         when {
             state.loading -> ShimmerList(rows = 4, avatar = false)
             state.roots.isEmpty() -> EmptyState(

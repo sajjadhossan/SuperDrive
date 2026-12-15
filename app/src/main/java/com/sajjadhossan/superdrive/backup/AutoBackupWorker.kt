@@ -46,20 +46,11 @@ class AutoBackupWorker(
             if (BackupEngine.isRunning) return Result.success()
             BackupEngine.start(repository, folder, folder in settings.deleteAfterBackupFolders())
             UploadService.start(applicationContext, folder)
-            // Wait until this folder's backup finishes (idle) before the next.
-            var idle = false
-            while (!idle) {
-                val state = BackupEngine.state.value
-                val done = state is BackupState.Finished || state is BackupState.Failed
-                val scanning = state is BackupState.Scanning
-                val uploading = state is BackupState.Uploading
-                idle = done || (!scanning && !uploading)
-                if (idle) {
-                    if (state is BackupState.Failed) return Result.retry()
-                    break
-                }
+            // Wait until this folder's backup actually finishes before the next.
+            while (BackupEngine.isRunning) {
                 kotlinx.coroutines.delay(1500)
             }
+            if (BackupEngine.state.value is BackupState.Failed) return Result.retry()
         }
         return Result.success()
     }
