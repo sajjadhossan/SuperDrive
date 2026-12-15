@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -47,13 +48,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sajjadhossan.superdrive.R
 import com.sajjadhossan.superdrive.auth.TelegramAuth
 import com.sajjadhossan.superdrive.backup.IndexedFile
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 
@@ -92,7 +92,7 @@ fun GallerySection(auth: TelegramAuth) {
     val viewModel: GalleryViewModel = viewModel(factory = GalleryViewModel.factory(context, auth))
     val state by viewModel.uiState.collectAsState()
     var filter by remember { mutableStateOf<MediaKind?>(null) }
-    var viewerImage by remember { mutableStateOf<ImageBitmap?>(null) }
+    var viewerPath by remember { mutableStateOf<String?>(null) }
     var openError by remember { mutableStateOf<String?>(null) }
 
     val filtered = remember(state.items, filter) {
@@ -107,9 +107,7 @@ fun GallerySection(auth: TelegramAuth) {
             File(it.folder, it.relativePath).absolutePath == path
         } ?: return@LaunchedEffect
         when (entry.kind()) {
-            MediaKind.Photo -> viewerImage = withContext(Dispatchers.IO) {
-                BitmapFactory.decodeFile(path)?.asImageBitmap()
-            }
+            MediaKind.Photo -> viewerPath = path
             else -> {
                 try {
                     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", File(path))
@@ -155,11 +153,7 @@ fun GallerySection(auth: TelegramAuth) {
         }
         Spacer(Modifier.height(12.dp))
         when {
-            state.loading -> Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.gallery_loading), style = MaterialTheme.typography.bodySmall)
-            }
+            state.loading -> ShimmerGrid()
             filtered.isEmpty() -> Text(
                 stringResource(R.string.gallery_empty),
                 style = MaterialTheme.typography.bodySmall,
@@ -199,20 +193,42 @@ fun GallerySection(auth: TelegramAuth) {
         }
     }
 
-    viewerImage?.let { bitmap ->
+    viewerPath?.let { path ->
         Dialog(
-            onDismissRequest = { viewerImage = null },
+            onDismissRequest = { viewerPath = null },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
             Box(
-                modifier = Modifier.fillMaxSize().clickable { viewerImage = null },
+                modifier = Modifier.fillMaxSize().clickable { viewerPath = null },
                 contentAlignment = Alignment.Center,
             ) {
-                Image(
-                    bitmap,
+                var scale by remember { mutableStateOf(1f) }
+                var offsetX by remember { mutableStateOf(0f) }
+                var offsetY by remember { mutableStateOf(0f) }
+                AsyncImage(
+                    model = File(path),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer(
+                            scaleX = scale,
+                            scaleY = scale,
+                            translationX = offsetX,
+                            translationY = offsetY,
+                        )
+                        .pointerInput(Unit) {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                scale = (scale * zoom).coerceIn(1f, 6f)
+                                if (scale > 1f) {
+                                    offsetX += pan.x
+                                    offsetY += pan.y
+                                } else {
+                                    offsetX = 0f
+                                    offsetY = 0f
+                                }
+                            }
+                        },
                 )
             }
         }

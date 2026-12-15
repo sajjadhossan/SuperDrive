@@ -19,7 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
+
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,7 +83,7 @@ fun VaultSection() {
         }
         Spacer(Modifier.height(8.dp))
         when {
-            state.loading -> CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+            state.loading -> ShimmerList(rows = 3, avatar = false)
             state.entries.isEmpty() -> Text(
                 stringResource(R.string.vault_empty),
                 style = MaterialTheme.typography.bodyMedium,

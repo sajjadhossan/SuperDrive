@@ -153,4 +153,5 @@
     <string name="settings_repair">Repair gallery thumbnails</string>
     <string name="settings_repairing">Repairing…</string>
     <string name="settings_repair_done">%1$d thumbnails repaired</string>
+    <string name="nav_home">Home</string>
 </resources>

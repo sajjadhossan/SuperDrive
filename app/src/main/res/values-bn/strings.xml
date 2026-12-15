@@ -153,4 +153,5 @@
     <string name="settings_repair">গ্যালারি থাম্বনেইল মেরামত</string>
     <string name="settings_repairing">মেরামত হচ্ছে…</string>
     <string name="settings_repair_done">%1$dটি থাম্বনেইল মেরামত হয়েছে</string>
+    <string name="nav_home">হোম</string>
 </resources>

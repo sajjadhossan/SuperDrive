@@ -22,7 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.CircularProgressIndicator
+
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -125,11 +125,7 @@ fun FileBrowserSection(viewModel: FileBrowserViewModel = viewModel(factory = Fil
         Spacer(Modifier.height(8.dp))
 
         when {
-            state.loading -> Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.files_loading), style = MaterialTheme.typography.bodySmall)
-            }
+            state.loading -> ShimmerList(rows = 5, avatar = false)
             state.entries.isEmpty() -> Text(
                 stringResource(R.string.files_empty),
                 style = MaterialTheme.typography.bodySmall,
