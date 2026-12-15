@@ -45,7 +45,9 @@ class AutoBackupWorker(
         for (folder in folders) {
             if (BackupEngine.isRunning) return Result.success()
             BackupEngine.start(repository, folder, folder in settings.deleteAfterBackupFolders())
-            UploadService.start(applicationContext, folder)
+            // No UploadService here: starting a foreground service from a
+            // background worker throws ForegroundServiceStartNotAllowedException
+            // on Android 12+. The worker itself keeps the process alive.
             // Wait until this folder's backup actually finishes before the next.
             while (BackupEngine.isRunning) {
                 kotlinx.coroutines.delay(1500)

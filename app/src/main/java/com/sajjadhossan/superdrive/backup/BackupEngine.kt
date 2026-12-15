@@ -53,7 +53,14 @@ object BackupEngine {
     private suspend fun run(repository: DriveRepository, folder: String, deleteAfterBackup: Boolean) {
         _state.value = BackupState.Scanning(folder)
         val files = withContext(Dispatchers.IO) {
-            File(folder).walkTopDown().filter { it.isFile && it.length() > 0 }.toList()
+            File(folder)
+                .walkTopDown()
+                .onEnter { dir ->
+                    // System app data is not backed up: it is huge and unreadable.
+                    !(dir.parentFile?.name == "Android" && (dir.name == "data" || dir.name == "obb"))
+                }
+                .filter { it.isFile && it.length() > 0 }
+                .toList()
         }
         val pending = files.filterNot { repository.isUploaded(folder, it) }
         if (pending.isEmpty() && repository.indexCount(folder) == 0) {
@@ -66,6 +73,7 @@ object BackupEngine {
         }
         var uploaded = 0
         var failed = 0
+        var firstError: String? = null
         for (file in pending) {
             val relative = file.relativeTo(File(folder)).path
             repository.uploadFile(chatId, file, relative) { uploadedBytes, total ->
@@ -83,15 +91,18 @@ object BackupEngine {
                 // Only after the upload succeeded and the index recorded it.
                 if (deleteAfterBackup) file.delete()
                 uploaded++
-            }.onFailure {
+            }.onFailure { error ->
                 failed++
+                if (firstError == null) firstError = error.message ?: "upload failed"
             }
         }
         val manifest = repository.uploadManifest(folder, chatId)
-        _state.value = if (manifest.isFailure) {
-            BackupState.Failed(manifest.exceptionOrNull()?.message ?: "manifest upload failed")
-        } else {
-            BackupState.Finished(folder, uploaded, files.size - pending.size, failed)
+        _state.value = when {
+            // Nothing uploaded and every attempt failed: surface the real reason
+            // instead of a silent "finished" state.
+            uploaded == 0 && failed > 0 -> BackupState.Failed(firstError ?: "upload failed")
+            manifest.isFailure -> BackupState.Failed(manifest.exceptionOrNull()?.message ?: "manifest upload failed")
+            else -> BackupState.Finished(folder, uploaded, files.size - pending.size, failed)
         }
     }
 }
