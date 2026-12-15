@@ -2,8 +2,6 @@ package com.sajjadhossan.superdrive.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.graphics.BitmapFactory
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -40,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -49,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sajjadhossan.superdrive.R
@@ -207,7 +205,7 @@ fun GallerySection(auth: TelegramAuth) {
                 var offsetY by remember { mutableStateOf(0f) }
                 AsyncImage(
                     model = File(path),
-                    contentDescription = null,
+                    contentDescription = File(path).name,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -237,11 +235,7 @@ fun GallerySection(auth: TelegramAuth) {
 
 @Composable
 private fun MediaCell(entry: IndexedFile, onClick: () -> Unit) {
-    val bitmap = remember(entry.thumbnail) {
-        entry.thumbnail?.let { bytes ->
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-        }
-    }
+    val fileName = File(entry.relativePath).name
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(16.dp))
@@ -257,12 +251,15 @@ private fun MediaCell(entry: IndexedFile, onClick: () -> Unit) {
                 .background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.Center,
         ) {
-            if (bitmap != null) {
-                Image(
-                    bitmap,
-                    contentDescription = null,
+            val thumbnail = entry.thumbnail
+            if (thumbnail != null) {
+                SubcomposeAsyncImage(
+                    model = thumbnail,
+                    contentDescription = fileName,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
+                    loading = { ShimmerBox(Modifier.fillMaxSize()) },
+                    error = { Text(entry.kind().glyph, style = MaterialTheme.typography.headlineMedium) },
                 )
             } else {
                 Text(entry.kind().glyph, style = MaterialTheme.typography.headlineMedium)

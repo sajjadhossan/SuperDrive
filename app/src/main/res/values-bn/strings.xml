@@ -154,4 +154,6 @@
     <string name="settings_repairing">মেরামত হচ্ছে…</string>
     <string name="settings_repair_done">%1$dটি থাম্বনেইল মেরামত হয়েছে</string>
     <string name="nav_home">হোম</string>
+    <string name="cd_back">পিছনে</string>
+    <string name="cd_up">উপরে</string>
 </resources>

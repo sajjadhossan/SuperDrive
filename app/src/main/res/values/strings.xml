@@ -154,4 +154,6 @@
     <string name="settings_repairing">Repairing…</string>
     <string name="settings_repair_done">%1$d thumbnails repaired</string>
     <string name="nav_home">Home</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_up">Go up</string>
 </resources>

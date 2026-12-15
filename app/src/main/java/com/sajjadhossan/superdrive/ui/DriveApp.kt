@@ -126,7 +126,7 @@ fun DriveApp(
                     navigationIcon = {
                         if (route != DriveRoute.Home) {
                             IconButton(onClick = { routeIndex = 0 }) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                             }
                         }
                     },

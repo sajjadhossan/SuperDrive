@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -97,7 +98,7 @@ fun FileBrowserSection(viewModel: FileBrowserViewModel = viewModel(factory = Fil
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = viewModel::goUp, enabled = state.canGoUp) {
-                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null)
+                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.cd_up))
             }
             Column(Modifier.weight(1f)) {
                 Text(
@@ -131,18 +132,41 @@ fun FileBrowserSection(viewModel: FileBrowserViewModel = viewModel(factory = Fil
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            else -> Column {
-                state.entries.forEach { entry ->
-                    FileRow(
-                        entry = entry,
-                        onClick = {
-                            if (entry.isDirectory) {
-                                viewModel.open(entry.file.absolutePath)
-                            } else {
-                                openError = openFile(context, entry.file)
+            else -> BoxWithConstraints {
+                if (maxWidth >= 600.dp) {
+                    Row {
+                        Column(Modifier.width(260.dp)) {
+                            state.entries.filter { it.isDirectory }.forEach { entry ->
+                                FileRow(
+                                    entry = entry,
+                                    onClick = { viewModel.open(entry.file.absolutePath) },
+                                )
                             }
-                        },
-                    )
+                        }
+                        Column(Modifier.weight(1f)) {
+                            state.entries.filterNot { it.isDirectory }.forEach { entry ->
+                                FileRow(
+                                    entry = entry,
+                                    onClick = { openError = openFile(context, entry.file) },
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Column {
+                        state.entries.forEach { entry ->
+                            FileRow(
+                                entry = entry,
+                                onClick = {
+                                    if (entry.isDirectory) {
+                                        viewModel.open(entry.file.absolutePath)
+                                    } else {
+                                        openError = openFile(context, entry.file)
+                                    }
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
