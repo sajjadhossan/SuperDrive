@@ -69,7 +69,11 @@ fun DriveApp(auth: TelegramAuth, accountName: String?, onLogout: () -> Unit) {
             DriveRoute.Backup -> FeatureScreen(
                 title = stringResource(R.string.home_backup_title),
                 onBack = { routeIndex = 0 },
-            ) { BackupSection(auth = auth) }
+            ) {
+                BackupSection(auth = auth)
+                Spacer(Modifier.height(20.dp))
+                RestoreSection(auth = auth)
+            }
             DriveRoute.Gallery -> FeatureScreen(
                 title = stringResource(R.string.home_gallery_title),
                 onBack = { routeIndex = 0 },
@@ -77,7 +81,7 @@ fun DriveApp(auth: TelegramAuth, accountName: String?, onLogout: () -> Unit) {
             DriveRoute.Files -> FeatureScreen(
                 title = stringResource(R.string.home_files_title),
                 onBack = { routeIndex = 0 },
-            ) { RestoreSection(auth = auth) }
+            ) { FileBrowserSection() }
             DriveRoute.Notes -> FeatureScreen(
                 title = stringResource(R.string.home_notes_title),
                 onBack = { routeIndex = 0 },

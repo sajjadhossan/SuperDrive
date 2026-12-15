@@ -75,7 +75,7 @@
     <string name="home_gallery_title">Gallery</string>
     <string name="home_gallery_desc">Browse photos, videos, audio and documents</string>
     <string name="home_files_title">Files</string>
-    <string name="home_files_desc">Restore the index and download files on demand</string>
+    <string name="home_files_desc">Browse every file on your phone</string>
     <string name="home_vault_title">Vault</string>
     <string name="home_vault_desc">Passwords, TOTP codes and a password generator</string>
     <string name="vault_title">Vault</string>
@@ -127,4 +127,10 @@
     <string name="security_restore_button">Restore</string>
     <string name="security_backup_done">Backed up: %1$d files</string>
     <string name="security_restore_done">Restored: %1$d files</string>
+    <string name="files_hide_hidden">Hide hidden</string>
+    <string name="files_show_hidden">Show hidden</string>
+    <string name="files_loading">Reading folder…</string>
+    <string name="files_empty">This folder is empty</string>
+    <string name="files_folder">Folder</string>
+    <string name="files_cannot_open">This file cannot be opened</string>
 </resources>
