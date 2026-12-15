@@ -98,6 +98,30 @@ class BackupIndex(context: Context) :
         )
     }
 
+    fun delete(folder: String, relativePath: String, size: Long, modifiedAt: Long) {
+        writableDatabase.delete(
+            TABLE,
+            "$COL_FOLDER = ? AND $COL_RELATIVE_PATH = ? AND $COL_SIZE = ? AND $COL_MODIFIED_AT = ?",
+            arrayOf(folder, relativePath, size.toString(), modifiedAt.toString()),
+        )
+    }
+
+    fun rename(
+        folder: String,
+        relativePath: String,
+        size: Long,
+        modifiedAt: Long,
+        newRelativePath: String,
+    ) {
+        val values = ContentValues().apply { put(COL_RELATIVE_PATH, newRelativePath) }
+        writableDatabase.update(
+            TABLE,
+            values,
+            "$COL_FOLDER = ? AND $COL_RELATIVE_PATH = ? AND $COL_SIZE = ? AND $COL_MODIFIED_AT = ?",
+            arrayOf(folder, relativePath, size.toString(), modifiedAt.toString()),
+        )
+    }
+
     fun filesInFolder(folder: String): List<IndexedFile> =
         readableDatabase.rawQuery(
             "SELECT * FROM $TABLE WHERE folder = ? ORDER BY relative_path",

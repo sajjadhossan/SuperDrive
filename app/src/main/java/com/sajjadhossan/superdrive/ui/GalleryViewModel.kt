@@ -77,6 +77,22 @@ class GalleryViewModel(private val repository: DriveRepository) : ViewModel() {
         }
     }
 
+    fun rename(entry: IndexedFile, newName: String) {
+        viewModelScope.launch {
+            repository.renameBackup(entry, newName)
+                .onSuccess { refresh() }
+                .onFailure { error -> _uiState.update { it.copy(error = error.message) } }
+        }
+    }
+
+    fun delete(entry: IndexedFile) {
+        viewModelScope.launch {
+            repository.deleteBackup(entry)
+                .onSuccess { refresh() }
+                .onFailure { error -> _uiState.update { it.copy(error = error.message) } }
+        }
+    }
+
     fun clearError() {
         _uiState.update { it.copy(error = null) }
     }

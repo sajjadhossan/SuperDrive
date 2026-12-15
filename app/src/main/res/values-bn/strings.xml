@@ -167,4 +167,12 @@
     <string name="files_device_gallery">এই ফোনে</string>
     <string name="files_device_gallery_hint">ফোনে পাওয়া সব ছবি</string>
     <string name="files_device_gallery_empty">কোনো ছবি পাওয়া যায়নি</string>
+    <string name="gallery_view">ভিউ</string>
+    <string name="gallery_rename">নাম বদলান</string>
+    <string name="gallery_delete">মুছুন</string>
+    <string name="gallery_delete_confirm">&quot;%1$s&quot; টেলিগ্রাম ও এই ফোন থেকে মুছে যাবে। এটি ফেরানো যাবে না।</string>
+    <string name="gallery_rename_hint">ফাইলের নাম</string>
+    <string name="gallery_save">সেভ</string>
+    <string name="gallery_cancel">বাতিল</string>
+    <string name="cd_more">আরও অপশন</string>
 </resources>

@@ -22,6 +22,7 @@ import dev.g000sha256.tdl.dto.MessageDocument
 import dev.g000sha256.tdl.dto.Thumbnail
 import dev.g000sha256.tdl.dto.UpdateFile
 import dev.g000sha256.tdl.toResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -300,6 +301,42 @@ class DriveRepository(
         }
         return Result.success(files.length())
     }
+
+    /** Deletes the Telegram message, the local copy and the index row. */
+    suspend fun deleteBackup(entry: IndexedFile): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            if (entry.messageId != 0L) {
+                client.deleteMessages(entry.chatId, longArrayOf(entry.messageId), revoke = true)
+                    .toResult().getOrThrow()
+            }
+            File(entry.folder, entry.relativePath).delete()
+            index.delete(entry.folder, entry.relativePath, entry.size, entry.modifiedAt)
+        }
+    }
+
+    /** Renames the local file (when present) and its index row. */
+    suspend fun renameBackup(entry: IndexedFile, newName: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val parent = entry.relativePath.substringBeforeLast('/', "")
+                val newRelativePath = if (parent.isEmpty()) newName else "$parent/$newName"
+                require(newRelativePath != entry.relativePath) { "Same name" }
+                val oldFile = File(entry.folder, entry.relativePath)
+                val newFile = File(entry.folder, newRelativePath)
+                require(!newFile.exists()) { "A file with that name already exists" }
+                if (oldFile.exists() && !oldFile.renameTo(newFile)) {
+                    error("Could not rename the file")
+                }
+                index.rename(
+                    entry.folder,
+                    entry.relativePath,
+                    entry.size,
+                    entry.modifiedAt,
+                    newRelativePath,
+                )
+                newRelativePath
+            }
+        }
 
     fun indexedFiles(folderPath: String): List<IndexedFile> = index.filesInFolder(folderPath)
 

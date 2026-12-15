@@ -28,7 +28,16 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,8 +45,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,6 +110,9 @@ fun GallerySection(auth: TelegramAuth, initialFilter: MediaKind? = null) {
     var filter by remember(initialFilter) { mutableStateOf(initialFilter) }
     var viewerPath by remember { mutableStateOf<String?>(null) }
     var openError by remember { mutableStateOf<String?>(null) }
+    var columns by rememberSaveable { mutableIntStateOf(3) }
+    var renameTarget by remember { mutableStateOf<IndexedFile?>(null) }
+    var deleteTarget by remember { mutableStateOf<IndexedFile?>(null) }
 
     val filtered = remember(state.items, filter) {
         state.items
@@ -156,6 +170,25 @@ fun GallerySection(auth: TelegramAuth, initialFilter: MediaKind? = null) {
                 )
             }
         }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.gallery_view),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.weight(1f))
+            listOf(1, 2, 3).forEach { count ->
+                FilterChip(
+                    selected = columns == count,
+                    onClick = { columns = count },
+                    label = { Text("$count") },
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
+        }
         Spacer(Modifier.height(12.dp))
         when {
             state.loading -> ShimmerGrid()
@@ -165,7 +198,7 @@ fun GallerySection(auth: TelegramAuth, initialFilter: MediaKind? = null) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             else -> LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 108.dp),
+                columns = GridCells.Fixed(columns),
                 modifier = Modifier.fillMaxWidth().height(360.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -194,7 +227,13 @@ fun GallerySection(auth: TelegramAuth, initialFilter: MediaKind? = null) {
                         }
                     }
                     items(entries, key = { "${it.folder}|${it.relativePath}|${it.modifiedAt}" }) { entry ->
-                        MediaCell(entry = entry, onClick = { viewModel.downloadAndOpen(entry) })
+                        MediaCell(
+                            entry = entry,
+                            columns = columns,
+                            onClick = { viewModel.downloadAndOpen(entry) },
+                            onRename = { renameTarget = entry },
+                            onDelete = { deleteTarget = entry },
+                        )
                     }
                 }
             }
@@ -220,6 +259,64 @@ fun GallerySection(auth: TelegramAuth, initialFilter: MediaKind? = null) {
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+    }
+
+    renameTarget?.let { entry ->
+        var name by remember(entry) { mutableStateOf(File(entry.relativePath).name) }
+        AlertDialog(
+            onDismissRequest = { renameTarget = null },
+            title = { Text(stringResource(R.string.gallery_rename)) },
+            text = {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.gallery_rename_hint)) },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.rename(entry, name.trim())
+                        renameTarget = null
+                    },
+                    enabled = name.isNotBlank() && name.trim() != File(entry.relativePath).name,
+                ) { Text(stringResource(R.string.gallery_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { renameTarget = null }) {
+                    Text(stringResource(R.string.gallery_cancel))
+                }
+            },
+        )
+    }
+
+    deleteTarget?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text(stringResource(R.string.gallery_delete)) },
+            text = {
+                Text(stringResource(R.string.gallery_delete_confirm, File(entry.relativePath).name))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.delete(entry)
+                        deleteTarget = null
+                    },
+                ) {
+                    Text(
+                        stringResource(R.string.gallery_delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTarget = null }) {
+                    Text(stringResource(R.string.gallery_cancel))
+                }
+            },
+        )
     }
 
     viewerPath?.let { startIndex ->
@@ -297,8 +394,19 @@ fun GallerySection(auth: TelegramAuth, initialFilter: MediaKind? = null) {
 }
 
 @Composable
-private fun MediaCell(entry: IndexedFile, onClick: () -> Unit) {
+private fun MediaCell(
+    entry: IndexedFile,
+    columns: Int,
+    onClick: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
     val fileName = File(entry.relativePath).name
+    val previewHeight = when (columns) {
+        1 -> 180.dp
+        2 -> 120.dp
+        else -> 84.dp
+    }
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(16.dp))
@@ -309,7 +417,7 @@ private fun MediaCell(entry: IndexedFile, onClick: () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(84.dp)
+                .height(previewHeight)
                 .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.Center,
@@ -340,6 +448,32 @@ private fun MediaCell(entry: IndexedFile, onClick: () -> Unit) {
                     .padding(horizontal = 5.dp, vertical = 2.dp),
             ) {
                 Text(entry.kind().glyph, style = MaterialTheme.typography.labelSmall)
+            }
+            var menuOpen by remember { mutableStateOf(false) }
+            Box(Modifier.align(Alignment.TopEnd).padding(2.dp)) {
+                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(28.dp)) {
+                    Icon(
+                        Icons.Filled.MoreVert,
+                        contentDescription = stringResource(R.string.cd_more),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.gallery_rename)) },
+                        onClick = {
+                            menuOpen = false
+                            onRename()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.gallery_delete)) },
+                        onClick = {
+                            menuOpen = false
+                            onDelete()
+                        },
+                    )
+                }
             }
         }
         Spacer(Modifier.height(8.dp))

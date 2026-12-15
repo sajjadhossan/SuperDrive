@@ -167,4 +167,12 @@
     <string name="files_device_gallery">On this phone</string>
     <string name="files_device_gallery_hint">All pictures found on your phone</string>
     <string name="files_device_gallery_empty">No pictures found</string>
+    <string name="gallery_view">View</string>
+    <string name="gallery_rename">Rename</string>
+    <string name="gallery_delete">Delete</string>
+    <string name="gallery_delete_confirm">&quot;%1$s&quot; will be deleted from Telegram and from this phone. This cannot be undone.</string>
+    <string name="gallery_rename_hint">File name</string>
+    <string name="gallery_save">Save</string>
+    <string name="gallery_cancel">Cancel</string>
+    <string name="cd_more">More options</string>
 </resources>
