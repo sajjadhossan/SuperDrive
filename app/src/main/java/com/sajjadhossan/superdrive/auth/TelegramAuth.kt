@@ -37,6 +37,15 @@ class TelegramAuth(context: Context) {
     private val _accountName = MutableStateFlow<String?>(null)
     val accountName: StateFlow<String?> = _accountName.asStateFlow()
 
+    private val _accountPhone = MutableStateFlow<String?>(null)
+    val accountPhone: StateFlow<String?> = _accountPhone.asStateFlow()
+
+    private val _accountPhoto = MutableStateFlow<ByteArray?>(null)
+    val accountPhoto: StateFlow<ByteArray?> = _accountPhoto.asStateFlow()
+
+    private val _isPremium = MutableStateFlow(false)
+    val isPremium: StateFlow<Boolean> = _isPremium.asStateFlow()
+
     private var started = false
 
     fun start() {
@@ -76,6 +85,9 @@ class TelegramAuth(context: Context) {
         scope.launch {
             runRequest { client.logOut() }
             _accountName.value = null
+            _accountPhone.value = null
+            _accountPhoto.value = null
+            _isPremium.value = false
         }
     }
 
@@ -139,9 +151,27 @@ class TelegramAuth(context: Context) {
                     listOf(user.firstName, user.lastName)
                         .filter { it.isNotBlank() }
                         .joinToString(" ")
+                _accountPhone.value = user.phoneNumber.ifBlank { null }
+                _isPremium.value = user.isPremium
+                _accountPhoto.value = loadProfilePhoto(user.profilePhoto?.small)
             }
             is TdlResult.Failure -> _error.value = result.message
         }
+    }
+
+    private suspend fun loadProfilePhoto(file: dev.g000sha256.tdl.dto.File?): ByteArray? {
+        if (file == null || file.id == 0) return null
+        val local = if (file.local.isDownloadingCompleted) {
+            file.local
+        } else {
+            when (val result = client.downloadFile(file.id, 1, 0, 0, true)) {
+                is TdlResult.Success -> result.result.local
+                is TdlResult.Failure -> return null
+            }
+        }
+        val path = local.path
+        if (path.isBlank()) return null
+        return runCatching { File(path).readBytes() }.getOrNull()
     }
 
     private suspend fun runRequest(block: suspend () -> TdlResult<*>) {

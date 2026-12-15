@@ -133,4 +133,6 @@
     <string name="files_empty">এই ফোল্ডার খালি</string>
     <string name="files_folder">ফোল্ডার</string>
     <string name="files_cannot_open">এই ফাইলটা খোলা যাচ্ছে না</string>
+    <string name="profile_premium">প্রিমিয়াম</string>
+    <string name="profile_no_phone">ফোন নম্বর নেই</string>
 </resources>

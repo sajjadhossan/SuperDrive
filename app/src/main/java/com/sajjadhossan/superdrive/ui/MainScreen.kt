@@ -78,7 +78,17 @@ fun MainScreen(viewModel: AuthViewModel = viewModel()) {
     )
 
     if (state is AuthUiState.Ready) {
-        DriveApp(auth = auth, accountName = accountName, onLogout = auth::logOut)
+        val phone by auth.accountPhone.collectAsState()
+        val photo by auth.accountPhoto.collectAsState()
+        val premium by auth.isPremium.collectAsState()
+        DriveApp(
+            auth = auth,
+            accountName = accountName,
+            accountPhone = phone,
+            accountPhoto = photo,
+            isPremium = premium,
+            onLogout = auth::logOut,
+        )
         return
     }
 

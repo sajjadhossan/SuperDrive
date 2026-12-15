@@ -133,4 +133,6 @@
     <string name="files_empty">This folder is empty</string>
     <string name="files_folder">Folder</string>
     <string name="files_cannot_open">This file cannot be opened</string>
+    <string name="profile_premium">Premium</string>
+    <string name="profile_no_phone">No phone number</string>
 </resources>
