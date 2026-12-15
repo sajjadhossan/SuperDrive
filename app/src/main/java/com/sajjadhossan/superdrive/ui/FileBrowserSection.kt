@@ -1,10 +1,10 @@
 package com.sajjadhossan.superdrive.ui
 
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -56,7 +57,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.SubcomposeAsyncImage
 import com.sajjadhossan.superdrive.R
@@ -74,6 +74,14 @@ fun FileBrowserSection(
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
     var openError by remember { mutableStateOf<String?>(null) }
+    var viewerFile by remember { mutableStateOf<File?>(null) }
+
+    val openEntry: (File) -> Unit = { file ->
+        if (!FileOpener.launch(context, file)) {
+            if (FileOpener.inlineViewer(file.name) != null) viewerFile = file
+            else openError = context.getString(R.string.gallery_no_app)
+        }
+    }
 
     LaunchedEffect(openError) {
         val message = openError ?: return@LaunchedEffect
@@ -210,7 +218,7 @@ fun FileBrowserSection(
             ) {
                 items(filteredMedia, key = { it.file.absolutePath }) { media ->
                     DeviceMediaCell(media = media) {
-                        openError = openFile(context, media.file)
+                        openEntry(media.file)
                     }
                 }
             }
@@ -276,7 +284,7 @@ fun FileBrowserSection(
                             files.forEach { entry ->
                                 FileRow(
                                     entry = entry,
-                                    onClick = { openError = openFile(context, entry.file) },
+                                    onClick = { openEntry(entry.file) },
                                 )
                             }
                         }
@@ -290,7 +298,7 @@ fun FileBrowserSection(
                                     if (entry.isDirectory) {
                                         viewModel.open(entry.file.absolutePath)
                                     } else {
-                                        openError = openFile(context, entry.file)
+                                        openEntry(entry.file)
                                     }
                                 },
                             )
@@ -306,38 +314,10 @@ fun FileBrowserSection(
             TextButton(onClick = viewModel::clearError) { Text(stringResource(R.string.restore_close)) }
         }
     }
-}
 
-private fun openFile(context: android.content.Context, file: File): String? = try {
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-    val mime = context.contentResolver.getType(uri) ?: guessMime(file.name)
-    val intent = Intent(Intent.ACTION_VIEW)
-        .setDataAndType(uri, mime)
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    context.startActivity(Intent.createChooser(intent, null))
-    null
-} catch (_: ActivityNotFoundException) {
-    context.getString(R.string.gallery_no_app)
-} catch (_: IllegalArgumentException) {
-    context.getString(R.string.files_cannot_open)
-}
-
-private fun guessMime(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
-    "jpg", "jpeg" -> "image/jpeg"
-    "png" -> "image/png"
-    "webp" -> "image/webp"
-    "gif" -> "image/gif"
-    "mp4" -> "video/mp4"
-    "mkv" -> "video/x-matroska"
-    "mp3" -> "audio/mpeg"
-    "m4a" -> "audio/mp4"
-    "wav" -> "audio/wav"
-    "pdf" -> "application/pdf"
-    "apk" -> "application/vnd.android.package-archive"
-    "zip" -> "application/zip"
-    "txt" -> "text/plain"
-    "json" -> "application/json"
-    else -> "*/*"
+    viewerFile?.let { file ->
+        FileViewerDialog(file) { viewerFile = null }
+    }
 }
 
 @Composable
@@ -400,8 +380,10 @@ private fun DeviceMediaCell(media: DeviceMedia, onClick: () -> Unit) {
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClick = onClick),
     ) {
-        if (media.kind == MediaKind.Photo) {
-            SubcomposeAsyncImage(
+        val videoThumbnail =
+            if (media.kind == MediaKind.Video) rememberMediaThumbnail(media.file) else null
+        when {
+            media.kind == MediaKind.Photo -> SubcomposeAsyncImage(
                 model = media.file,
                 contentDescription = media.file.name,
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
@@ -409,8 +391,13 @@ private fun DeviceMediaCell(media: DeviceMedia, onClick: () -> Unit) {
                 loading = { ShimmerBox(Modifier.fillMaxWidth().height(96.dp)) },
                 error = { MediaKindFallback(media.kind) },
             )
-        } else {
-            Column(
+            videoThumbnail != null -> Image(
+                bitmap = videoThumbnail,
+                contentDescription = media.file.name,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().height(96.dp),
+            )
+            else -> Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(96.dp)

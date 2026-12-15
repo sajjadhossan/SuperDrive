@@ -1,7 +1,5 @@
 package com.sajjadhossan.superdrive.ui
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -76,7 +74,6 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
-import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sajjadhossan.superdrive.R
 import com.sajjadhossan.superdrive.auth.TelegramAuth
@@ -126,6 +123,7 @@ fun GallerySection(
     val state by viewModel.uiState.collectAsState()
     var filter by remember(initialFilter) { mutableStateOf(initialFilter) }
     var viewerPath by remember { mutableStateOf<String?>(null) }
+    var viewerFile by remember { mutableStateOf<File?>(null) }
     var openError by remember { mutableStateOf<String?>(null) }
     var columns by rememberSaveable { mutableIntStateOf(3) }
     var renameTarget by remember { mutableStateOf<IndexedFile?>(null) }
@@ -146,14 +144,10 @@ fun GallerySection(
         when (entry.kind()) {
             MediaKind.Photo -> viewerPath = path
             else -> {
-                try {
-                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", File(path))
-                    val intent = Intent(Intent.ACTION_VIEW)
-                        .setDataAndType(uri, entry.mime.ifBlank { "*/*" })
-                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    context.startActivity(Intent.createChooser(intent, null))
-                } catch (error: ActivityNotFoundException) {
-                    openError = context.getString(R.string.gallery_no_app)
+                val file = File(path)
+                if (!FileOpener.launch(context, file)) {
+                    if (FileOpener.inlineViewer(file.name) != null) viewerFile = file
+                    else openError = context.getString(R.string.gallery_no_app)
                 }
             }
         }
@@ -435,6 +429,10 @@ fun GallerySection(
             }
         }
     }
+
+    viewerFile?.let { file ->
+        FileViewerDialog(file) { viewerFile = null }
+    }
 }
 
 @Composable
@@ -473,11 +471,13 @@ private fun MediaCell(
                 .background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.Center,
         ) {
-            val localImage = remember(entry.folder, entry.relativePath) {
-                File(entry.folder, entry.relativePath)
-                    .takeIf { it.isFile && entry.kind() == MediaKind.Photo }
+            val kind = entry.kind()
+            val localFile = remember(entry.folder, entry.relativePath) {
+                File(entry.folder, entry.relativePath).takeIf { it.isFile }
             }
-            val preview: Any? = entry.thumbnail ?: localImage
+            val videoFrame =
+                if (kind == MediaKind.Video) rememberMediaThumbnail(localFile) else null
+            val preview: Any? = entry.thumbnail ?: videoFrame ?: localFile?.takeIf { kind == MediaKind.Photo }
             val request = remember(preview) {
                 preview?.let { ImageRequest.Builder(context).data(it).crossfade(true).build() }
             }
