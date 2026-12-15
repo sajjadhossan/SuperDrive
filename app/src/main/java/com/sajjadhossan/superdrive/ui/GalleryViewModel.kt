@@ -40,12 +40,15 @@ class GalleryViewModel(private val repository: DriveRepository) : ViewModel() {
 
     fun refresh() {
         viewModelScope.launch {
+            val fallback = _uiState.value.items
             val items = withContext(Dispatchers.IO) {
-                val indexed = repository.allIndexedFiles()
-                indexed.map { it.folder }.distinct().forEach { folder ->
-                    repository.backfillThumbnails(folder)
-                }
-                repository.allIndexedFiles()
+                runCatching {
+                    val indexed = repository.allIndexedFiles()
+                    indexed.map { it.folder }.distinct().forEach { folder ->
+                        runCatching { repository.backfillThumbnails(folder) }
+                    }
+                    repository.allIndexedFiles()
+                }.getOrDefault(fallback)
             }
             _uiState.update { it.copy(items = items, loading = false) }
         }

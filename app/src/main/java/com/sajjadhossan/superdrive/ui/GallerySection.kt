@@ -2,9 +2,12 @@ package com.sajjadhossan.superdrive.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +23,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
@@ -84,6 +89,7 @@ private fun formatSize(bytes: Long): String = when {
     else -> "$bytes B"
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun GallerySection(auth: TelegramAuth) {
     val context = LocalContext.current
@@ -191,43 +197,75 @@ fun GallerySection(auth: TelegramAuth) {
         }
     }
 
-    viewerPath?.let { path ->
+    viewerPath?.let { startIndex ->
         Dialog(
             onDismissRequest = { viewerPath = null },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
-            Box(
-                modifier = Modifier.fillMaxSize().clickable { viewerPath = null },
-                contentAlignment = Alignment.Center,
-            ) {
-                var scale by remember { mutableStateOf(1f) }
-                var offsetX by remember { mutableStateOf(0f) }
-                var offsetY by remember { mutableStateOf(0f) }
-                AsyncImage(
-                    model = File(path),
-                    contentDescription = File(path).name,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer(
-                            scaleX = scale,
-                            scaleY = scale,
-                            translationX = offsetX,
-                            translationY = offsetY,
-                        )
-                        .pointerInput(Unit) {
-                            detectTransformGestures { _, pan, zoom, _ ->
-                                scale = (scale * zoom).coerceIn(1f, 6f)
-                                if (scale > 1f) {
-                                    offsetX += pan.x
-                                    offsetY += pan.y
-                                } else {
-                                    offsetX = 0f
-                                    offsetY = 0f
-                                }
-                            }
-                        },
-                )
+            val photos = filtered.filter { it.kind() == MediaKind.Photo }
+            val initialIndex = photos.indexOfFirst {
+                File(it.folder, it.relativePath).absolutePath == startIndex
+            }
+            if (photos.isEmpty() || initialIndex < 0) return@Dialog
+            val pagerState = rememberPagerState(
+                initialPage = initialIndex,
+                pageCount = { photos.size },
+            )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                key = { File(photos[it].folder, photos[it].relativePath).absolutePath },
+            ) { page ->
+                val path = File(photos[page].folder, photos[page].relativePath).absolutePath
+                var scale by remember(path) { mutableStateOf(1f) }
+                var offsetX by remember(path) { mutableStateOf(0f) }
+                var offsetY by remember(path) { mutableStateOf(0f) }
+                Box(
+                    modifier = Modifier.fillMaxSize().clickable { viewerPath = null },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AsyncImage(
+                        model = File(path),
+                        contentDescription = File(path).name,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer(
+                                scaleX = scale,
+                                scaleY = scale,
+                                translationX = offsetX,
+                                translationY = offsetY,
+                            )
+                            .transformable(
+                                state = rememberTransformableState { zoomChange, panChange, _ ->
+                                    val newScale = (scale * zoomChange).coerceIn(1f, 6f)
+                                    if (newScale > 1f) {
+                                        scale = newScale
+                                        offsetX += panChange.x
+                                        offsetY += panChange.y
+                                    } else {
+                                        scale = 1f
+                                        offsetX = 0f
+                                        offsetY = 0f
+                                    }
+                                },
+                                canPan = { scale > 1f },
+                            )
+                            .pointerInput(path) {
+                                detectTapGestures(
+                                    onDoubleTap = {
+                                        if (scale > 1f) {
+                                            scale = 1f
+                                            offsetX = 0f
+                                            offsetY = 0f
+                                        } else {
+                                            scale = 3f
+                                        }
+                                    },
+                                )
+                            },
+                    )
+                }
             }
         }
     }
